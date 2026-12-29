@@ -13,7 +13,7 @@ class WearTracker {
         candidate = null
     }
 
-    fun update(left: PodLevel, right: PodLevel, earSeen: Boolean): WearChange {
+    fun update(left: PodLevel, right: PodLevel, earSeen: Boolean, confirmed: Boolean = false): WearChange {
         val pods = listOf(left, right)
         val worn = if (earSeen) pods.count { it.inEar } else pods.count { !it.inCase }
         if (usesEar != earSeen) {
@@ -29,7 +29,7 @@ class WearTracker {
             candidate = null
             return WearChange.NONE
         }
-        if (candidate != worn) {
+        if (candidate != worn && !confirmed) {
             candidate = worn
             return WearChange.NONE
         }

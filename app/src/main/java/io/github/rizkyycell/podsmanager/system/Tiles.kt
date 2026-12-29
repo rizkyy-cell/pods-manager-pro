@@ -8,12 +8,18 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.MainActivity
+import io.github.rizkyycell.podsmanager.camera.CameraActivity
+import io.github.rizkyycell.podsmanager.core.NoiseMode
 import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.service.DirectLink
+import io.github.rizkyycell.podsmanager.service.LinkPhase
 
 abstract class PodsTile : TileService() {
     protected fun show(label: String, detail: String, active: Boolean) {
@@ -62,5 +68,35 @@ object Pin {
             Icon.createWithResource(context, icon),
             context.mainExecutor,
         ) { }
+    }
+}
+
+class CameraTile : PodsTile() {
+    override fun onStartListening() = show("Kamera TWS", "Jepret lewat TWS", false)
+
+    override fun onClick() = open(CameraActivity::class.java)
+}
+
+class NoiseTile : PodsTile() {
+    private val handler = Handler(Looper.getMainLooper())
+
+    override fun onStartListening() = render()
+
+    override fun onStopListening() = handler.removeCallbacksAndMessages(null)
+
+    override fun onClick() {
+        val link = DirectLink.status.value
+        if (link.phase != LinkPhase.CONNECTED) {
+            open(MainActivity::class.java)
+            return
+        }
+        DirectLink.setNoise(if (link.noise == NoiseMode.CANCEL) NoiseMode.TRANSPARENT else NoiseMode.CANCEL)
+        handler.postDelayed({ render() }, 600)
+    }
+
+    private fun render() {
+        val link = DirectLink.status.value
+        val ready = link.phase == LinkPhase.CONNECTED
+        show("Mode suara TWS", if (ready) link.noise?.label ?: "Siap" else "Belum aktif", ready)
     }
 }

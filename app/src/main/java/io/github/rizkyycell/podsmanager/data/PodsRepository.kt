@@ -70,8 +70,16 @@ object PodsRepository {
             updatedAt = now,
             caseSeenAt = if (value.caseTrusted && value.case.percent != null) now else it.caseSeenAt,
             earSeen = it.earSeen || value.left.inEar || value.right.inEar,
-            rssi = rssi ?: it.rssi,
+            rssi = smooth(it.rssi, rssi),
         )
+    }
+
+    fun signal(rssi: Int) = current.update { it.copy(rssi = smooth(it.rssi, rssi)) }
+
+    private fun smooth(old: Int?, new: Int?): Int? = when {
+        new == null -> old
+        old == null -> new
+        else -> (old * 3 + new) / 4
     }
 
     fun restore(state: PodsState) {

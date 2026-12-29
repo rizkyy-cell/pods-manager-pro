@@ -35,8 +35,11 @@ import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.data.Settings
 import io.github.rizkyycell.podsmanager.service.PodsService
 import io.github.rizkyycell.podsmanager.system.BatteryTile
+import io.github.rizkyycell.podsmanager.system.CameraTile
+import io.github.rizkyycell.podsmanager.system.NoiseTile
 import io.github.rizkyycell.podsmanager.system.Pin
 import io.github.rizkyycell.podsmanager.system.SmallWidget
 import io.github.rizkyycell.podsmanager.system.WideWidget
@@ -102,7 +105,7 @@ fun SettingsTab() {
             }
         }
     }
-    ShortcutGroup()
+    ShortcutGroup(settings)
     Group("Versi dan update") {
         val busy = update is UpdateState.Checking ||
             update is UpdateState.Downloading || update is UpdateState.Installing
@@ -127,7 +130,7 @@ fun SettingsTab() {
 }
 
 @Composable
-private fun ShortcutGroup() {
+private fun ShortcutGroup(settings: Settings) {
     val context = LocalContext.current
     val manager = remember { AppWidgetManager.getInstance(context) }
     Group("Pintasan") {
@@ -144,6 +147,14 @@ private fun ShortcutGroup() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ActionRow("Control Center", "Tombol baterai TWS", "Pasang") {
                 Pin.tile(context, BatteryTile::class.java, "Baterai TWS", R.drawable.ic_buds)
+            }
+            ActionRow("Control Center", "Tombol kamera TWS", "Pasang") {
+                Pin.tile(context, CameraTile::class.java, "Kamera TWS", R.drawable.ic_camera)
+            }
+            if (settings.directLink) {
+                ActionRow("Control Center", "Tombol mode ANC", "Pasang") {
+                    Pin.tile(context, NoiseTile::class.java, "Mode suara TWS", R.drawable.ic_control)
+                }
             }
         } else {
             Note("Tombol Control Center bisa ditambah lewat mode edit panel atas.")

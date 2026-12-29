@@ -22,6 +22,14 @@ object Access {
 
     fun bluetooth(context: Context): Boolean = bluetoothPermissions.all { granted(context, it) }
 
+    fun location(context: Context): Boolean =
+        granted(context, Manifest.permission.ACCESS_FINE_LOCATION) ||
+            granted(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    fun backgroundLocation(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+
     fun notifications(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             granted(context, Manifest.permission.POST_NOTIFICATIONS)

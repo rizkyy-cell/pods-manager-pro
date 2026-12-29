@@ -33,9 +33,11 @@ import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.BatteryTracker
 import io.github.rizkyycell.podsmanager.core.BeaconSelector
+import io.github.rizkyycell.podsmanager.core.PodsReading
 import io.github.rizkyycell.podsmanager.core.PopupGate
 import io.github.rizkyycell.podsmanager.core.ProximityParser
 import io.github.rizkyycell.podsmanager.data.Access
+import io.github.rizkyycell.podsmanager.data.LastPlace
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -45,6 +47,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @SuppressLint("MissingPermission")
@@ -58,6 +61,8 @@ class PodsService : Service() {
     private val fallbackTask = Runnable { tryPopup() }
     private val calmTask = Runnable { updateScan() }
     private val effects = SoundEffects()
+    private val link = DirectLink(handler, ::onDirectReading)
+    private var linkWanted = false
     private var automation: Automation? = null
     private var adapter: BluetoothAdapter? = null
     private var scanner: PodsScanner? = null
@@ -137,8 +142,13 @@ class PodsService : Service() {
                 gate.cooldown = it.popupCooldown * 1_000L
                 refreshConnection()
                 effects.apply(it, target != null)
+                if (it.directLink != linkWanted) {
+                    linkWanted = it.directLink
+                    updateLink()
+                }
             }
         }
+        scope.launch { DirectLink.retries.drop(1).collect { updateLink() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -156,6 +166,8 @@ class PodsService : Service() {
             popup?.hide()
             automation?.close()
             effects.release()
+            link.close()
+            FindSound.stop()
             closeProfiles()
             PodsRepository.disconnected()
         }
@@ -220,6 +232,7 @@ class PodsService : Service() {
         }
         val now = SystemClock.elapsedRealtime()
         handler.removeCallbacks(fallbackTask)
+        val previous = target
         target = next
         selector.reset()
         tracker.reset()
@@ -227,6 +240,8 @@ class PodsService : Service() {
         if (next == null) {
             gate.onDisconnected(now)
             automation?.onDisconnected()
+            FindSound.stop()
+            previous?.let { LastPlace.capture(this, Access.displayName(it)) }
             PodsRepository.disconnected()
             PodsRepository.log("terputus")
             popup?.hide()
@@ -238,11 +253,13 @@ class PodsService : Service() {
             PodsRepository.connected(next.address, name)
             PodsRepository.log("tersambung ke $name")
             readHeadsetBattery(next)
+            LastPlace.capture(this, name)
             handler.postDelayed(fallbackTask, FALLBACK_DELAY)
             handler.removeCallbacks(calmTask)
             handler.postDelayed(calmTask, FAST_PERIOD)
         }
         effects.apply(Prefs.settings.value, next != null)
+        updateLink()
         updateScan()
     }
 
@@ -272,10 +289,26 @@ class PodsService : Service() {
             return
         }
         logBeacon(address, rssi, data, "")
-        PodsRepository.reading(tracker.accept(now, reading), rssi)
-        automation?.onReading(PodsRepository.state.value)
+        if (link.hasBattery) {
+            PodsRepository.signal(rssi)
+        } else {
+            PodsRepository.reading(tracker.accept(now, reading), rssi)
+            automation?.onReading(PodsRepository.state.value)
+        }
         gate.onLid(now, reading.lidOpen)
         if (PodsRepository.state.value.hasPods) tryPopup()
+    }
+
+    private fun onDirectReading(reading: PodsReading) {
+        if (target == null) return
+        PodsRepository.reading(reading)
+        automation?.onReading(PodsRepository.state.value, confirmed = true)
+        tryPopup()
+    }
+
+    private fun updateLink() {
+        val device = target
+        if (device != null && Prefs.settings.value.directLink) link.open(device) else link.close()
     }
 
     private fun logBeacon(address: String, rssi: Int, data: ByteArray, note: String) {

@@ -40,15 +40,15 @@ class Automation(private val context: Context) {
         announcer.close()
     }
 
-    fun onReading(state: PodsState) {
-        handleWear(state)
+    fun onReading(state: PodsState, confirmed: Boolean = false) {
+        handleWear(state, confirmed)
         handleLevels(state)
     }
 
     fun close() = announcer.close()
 
-    private fun handleWear(state: PodsState) {
-        val change = wear.update(state.left, state.right, state.earSeen)
+    private fun handleWear(state: PodsState, confirmed: Boolean) {
+        val change = wear.update(state.left, state.right, state.earSeen, confirmed)
         val settings = Prefs.settings.value
         if (change == WearChange.NONE || PodsRepository.exclusiveAudio.value) return
         val now = SystemClock.elapsedRealtime()

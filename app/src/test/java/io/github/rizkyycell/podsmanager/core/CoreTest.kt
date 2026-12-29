@@ -249,4 +249,40 @@ class CoreTest {
         assertTrue(EqCurve.gainAt(120.0, gains) in 0.5..5.5)
         EqPreset.entries.forEach { assertEquals(EqCurve.frequencies.size, it.gains.size) }
     }
+
+    private fun packet(hex: String) = hex.split(" ").map { it.toInt(16).toByte() }.toByteArray()
+
+    @Test
+    fun decodesDirectBattery() {
+        val decoder = AapDecoder()
+        val data = packet("04 00 04 00 04 00 03 02 01 64 02 01 04 01 63 01 01 08 01 11 02 01")
+        val reading = decoder.accept(AapCodec.split(data).single())!!
+        assertEquals(100, reading.right.percent)
+        assertEquals(99, reading.left.percent)
+        assertTrue(reading.left.charging)
+        assertEquals(17, reading.case.percent)
+        val worn = decoder.accept(AapCodec.split(packet("04 00 04 00 06 00 00 02")).single())!!
+        assertTrue(worn.right.inEar)
+        assertTrue(worn.left.inCase)
+    }
+
+    @Test
+    fun decodesNoiseModeAndJoinedPackets() {
+        val decoder = AapDecoder()
+        val joined = AapCodec.noise(NoiseMode.CANCEL) + AapCodec.noise(NoiseMode.TRANSPARENT)
+        val packets = AapCodec.split(joined)
+        assertEquals(2, packets.size)
+        decoder.accept(packets[0])
+        assertEquals(NoiseMode.CANCEL, decoder.noiseMode)
+        decoder.accept(packets[1])
+        assertEquals(NoiseMode.TRANSPARENT, decoder.noiseMode)
+    }
+
+    @Test
+    fun ignoresBrokenDirectPackets() {
+        val decoder = AapDecoder()
+        assertTrue(AapCodec.split(byteArrayOf(4, 0)).isEmpty())
+        assertNull(decoder.accept(intArrayOf(4, 0, 4, 0, 4, 0, 3, 2, 1)))
+        assertNull(decoder.accept(intArrayOf(4, 0, 4, 0, 6, 0, 0)))
+    }
 }
