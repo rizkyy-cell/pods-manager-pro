@@ -18,6 +18,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -297,7 +298,9 @@ class PodsService : Service() {
         if (!state.connected || !state.hasData) return
         if (!gate.tryShow(SystemClock.elapsedRealtime())) return
         val settings = Prefs.settings.value
-        if (settings.popup && screenOn && Access.overlay(this)) popup?.show(state, settings)
+        val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val allowed = settings.popup && screenOn && (settings.popupLandscape || !landscape)
+        if (allowed && Access.overlay(this)) popup?.show(state, settings)
     }
 
     private fun onState(state: PodsState) {

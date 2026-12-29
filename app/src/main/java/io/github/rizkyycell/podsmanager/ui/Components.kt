@@ -11,24 +11,34 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 @Composable
 fun Group(title: String?, content: @Composable ColumnScope.() -> Unit) {
@@ -166,4 +176,70 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
             }
         }
     }
+}
+
+@Composable
+fun SliderRow(
+    title: String,
+    value: Int,
+    range: IntRange,
+    step: Int,
+    label: (Int) -> String,
+    onChange: (Int) -> Unit,
+) {
+    val palette = LocalPalette.current
+    var draft by remember(value) { mutableIntStateOf(value) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(label(draft), color = palette.muted, fontSize = 14.sp)
+        }
+        Slider(
+            value = draft.toFloat(),
+            onValueChange = { draft = (it / step).roundToInt() * step },
+            onValueChangeFinished = { onChange(draft) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            modifier = Modifier.semantics { contentDescription = title },
+            colors = SliderDefaults.colors(
+                thumbColor = palette.solid,
+                activeTrackColor = palette.solid,
+                inactiveTrackColor = palette.line,
+            ),
+        )
+    }
+}
+
+@Composable
+fun Swatches(title: String, colors: List<Pair<Int, String>>, selected: Int, onSelect: (Int) -> Unit) {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.SpaceBetween) {
+            colors.forEach { (value, name) ->
+                val active = value == selected
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .border(if (active) 2.dp else 1.dp, if (active) palette.text else palette.line, CircleShape)
+                        .selectable(active, role = Role.RadioButton, onClick = { onSelect(value) })
+                        .semantics { contentDescription = name }
+                        .padding(5.dp)
+                        .clip(CircleShape)
+                        .background(Color(value)),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun Note(value: String) {
+    Text(
+        value,
+        color = LocalPalette.current.muted,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        modifier = Modifier.padding(vertical = 8.dp),
+    )
 }

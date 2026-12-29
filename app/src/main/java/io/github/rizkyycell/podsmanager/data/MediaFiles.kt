@@ -1,0 +1,102 @@
+package io.github.rizkyycell.podsmanager.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import java.io.File
+import java.io.IOException
+
+enum class MediaSlot(val fileName: String) {
+    IMAGE("popup_image"),
+    VIDEO("popup_video"),
+    PODS("pods_photo"),
+}
+
+object MediaFiles {
+    private const val MAX_BYTES = 60L * 1024 * 1024
+
+    fun file(context: Context, slot: MediaSlot): File = File(context.filesDir, slot.fileName)
+
+    fun exists(context: Context, slot: MediaSlot): Boolean = file(context, slot).length() > 0
+
+    fun import(context: Context, uri: Uri, slot: MediaSlot) {
+        val temp = File(context.cacheDir, "${slot.fileName}.tmp")
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("File tidak bisa dibuka")
+            input.use { source ->
+                temp.outputStream().use { target ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_BYTES) throw IOException("File terlalu besar, maksimal 60 MB")
+                        target.write(buffer, 0, count)
+                    }
+                }
+            }
+            val valid = if (slot == MediaSlot.VIDEO) isVideo(temp) else decode(temp, 64) != null
+            if (!valid) throw IOException("Format file tidak didukung")
+            val target = file(context, slot)
+            target.delete()
+            if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true)
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun remove(context: Context, slot: MediaSlot) {
+        file(context, slot).delete()
+    }
+
+    fun decode(file: File, maxSide: Int): Drawable? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) { decoder, info, _ ->
+                val scale = maxSide.toFloat() / maxOf(info.size.width, info.size.height)
+                if (scale < 1f) {
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1),
+                    )
+                }
+            }
+        } else {
+            bitmap(file, maxSide)?.let { BitmapDrawable(null, it) }
+        }
+    }.getOrNull()
+
+    fun bitmap(file: File, maxSide: Int): Bitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    }.getOrNull()
+
+    fun animate(drawable: Drawable) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && drawable is AnimatedImageDrawable) {
+            drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+            drawable.start()
+        }
+    }
+
+    private fun isVideo(file: File): Boolean {
+        val reader = MediaMetadataRetriever()
+        return try {
+            reader.setDataSource(file.path)
+            reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) == "yes"
+        } catch (_: RuntimeException) {
+            false
+        } finally {
+            runCatching { reader.release() }
+        }
+    }
+}

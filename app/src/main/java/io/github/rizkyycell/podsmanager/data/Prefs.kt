@@ -2,6 +2,7 @@ package io.github.rizkyycell.podsmanager.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.rizkyycell.podsmanager.core.EqPreset
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,13 +14,52 @@ enum class ThemeMode(val label: String) {
     LIGHT("Terang"),
 }
 
+enum class PopupStyle(val label: String) {
+    CARD("Kartu"),
+    COMPACT("Ringkas"),
+}
+
+enum class PopupPosition(val label: String) {
+    TOP("Atas"),
+    CENTER("Tengah"),
+    BOTTOM("Bawah"),
+}
+
+enum class PopupBackground(val label: String) {
+    GLASS("Kaca"),
+    COLOR("Warna"),
+    IMAGE("Foto/GIF"),
+    VIDEO("Video"),
+}
+
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val monitor: Boolean = true,
     val popup: Boolean = true,
     val popupSeconds: Int = 5,
     val popupCooldown: Int = 30,
+    val popupStyle: PopupStyle = PopupStyle.CARD,
+    val popupPosition: PopupPosition = PopupPosition.BOTTOM,
+    val popupLandscape: Boolean = false,
+    val popupBackground: PopupBackground = PopupBackground.GLASS,
+    val popupColorStart: Int = 0xFF1C1C20.toInt(),
+    val popupColorEnd: Int = 0xFF1C1C20.toInt(),
+    val popupDim: Int = 40,
+    val popupBlur: Int = 0,
+    val podsPhoto: Boolean = false,
+    val mediaVersion: Int = 0,
     val deviceAddress: String? = null,
+    val autoPause: Boolean = true,
+    val autoResume: Boolean = true,
+    val lowBattery: Boolean = true,
+    val lowBatteryLevel: Int = 20,
+    val announceConnect: Boolean = false,
+    val announceLow: Boolean = false,
+    val savePlace: Boolean = false,
+    val directLink: Boolean = false,
+    val equalizer: Boolean = false,
+    val eqPreset: EqPreset = EqPreset.BASS,
+    val eqBands: List<Int> = EqPreset.FLAT.gains,
 )
 
 object Prefs {
@@ -29,13 +69,39 @@ object Prefs {
 
     fun init(context: Context) {
         store = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val base = Settings()
         state.value = Settings(
-            theme = ThemeMode.entries.firstOrNull { it.name == store.getString("theme", null) } ?: ThemeMode.SYSTEM,
-            monitor = store.getBoolean("monitor", true),
-            popup = store.getBoolean("popup", true),
-            popupSeconds = store.getInt("popupSeconds", 5),
-            popupCooldown = store.getInt("popupCooldown", 30),
+            theme = choice("theme", base.theme),
+            monitor = store.getBoolean("monitor", base.monitor),
+            popup = store.getBoolean("popup", base.popup),
+            popupSeconds = store.getInt("popupSeconds", base.popupSeconds),
+            popupCooldown = store.getInt("popupCooldown", base.popupCooldown),
+            popupStyle = choice("popupStyle", base.popupStyle),
+            popupPosition = choice("popupPosition", base.popupPosition),
+            popupLandscape = store.getBoolean("popupLandscape", base.popupLandscape),
+            popupBackground = choice("popupBackground", base.popupBackground),
+            popupColorStart = store.getInt("popupColorStart", base.popupColorStart),
+            popupColorEnd = store.getInt("popupColorEnd", base.popupColorEnd),
+            popupDim = store.getInt("popupDim", base.popupDim),
+            popupBlur = store.getInt("popupBlur", base.popupBlur),
+            podsPhoto = store.getBoolean("podsPhoto", base.podsPhoto),
+            mediaVersion = store.getInt("mediaVersion", base.mediaVersion),
             deviceAddress = store.getString("deviceAddress", null),
+            autoPause = store.getBoolean("autoPause", base.autoPause),
+            autoResume = store.getBoolean("autoResume", base.autoResume),
+            lowBattery = store.getBoolean("lowBattery", base.lowBattery),
+            lowBatteryLevel = store.getInt("lowBatteryLevel", base.lowBatteryLevel),
+            announceConnect = store.getBoolean("announceConnect", base.announceConnect),
+            announceLow = store.getBoolean("announceLow", base.announceLow),
+            savePlace = store.getBoolean("savePlace", base.savePlace),
+            directLink = store.getBoolean("directLink", base.directLink),
+            equalizer = store.getBoolean("equalizer", base.equalizer),
+            eqPreset = choice("eqPreset", base.eqPreset),
+            eqBands = store.getString("eqBands", null)
+                ?.split(",")
+                ?.mapNotNull { it.toIntOrNull() }
+                ?.takeIf { it.size == base.eqBands.size }
+                ?: base.eqBands,
         )
     }
 
@@ -48,8 +114,34 @@ object Prefs {
             .putBoolean("popup", next.popup)
             .putInt("popupSeconds", next.popupSeconds)
             .putInt("popupCooldown", next.popupCooldown)
+            .putString("popupStyle", next.popupStyle.name)
+            .putString("popupPosition", next.popupPosition.name)
+            .putBoolean("popupLandscape", next.popupLandscape)
+            .putString("popupBackground", next.popupBackground.name)
+            .putInt("popupColorStart", next.popupColorStart)
+            .putInt("popupColorEnd", next.popupColorEnd)
+            .putInt("popupDim", next.popupDim)
+            .putInt("popupBlur", next.popupBlur)
+            .putBoolean("podsPhoto", next.podsPhoto)
+            .putInt("mediaVersion", next.mediaVersion)
             .putString("deviceAddress", next.deviceAddress)
+            .putBoolean("autoPause", next.autoPause)
+            .putBoolean("autoResume", next.autoResume)
+            .putBoolean("lowBattery", next.lowBattery)
+            .putInt("lowBatteryLevel", next.lowBatteryLevel)
+            .putBoolean("announceConnect", next.announceConnect)
+            .putBoolean("announceLow", next.announceLow)
+            .putBoolean("savePlace", next.savePlace)
+            .putBoolean("directLink", next.directLink)
+            .putBoolean("equalizer", next.equalizer)
+            .putString("eqPreset", next.eqPreset.name)
+            .putString("eqBands", next.eqBands.joinToString(","))
             .apply()
+    }
+
+    private inline fun <reified T : Enum<T>> choice(key: String, fallback: T): T {
+        val saved = store.getString(key, null)
+        return enumValues<T>().firstOrNull { it.name == saved } ?: fallback
     }
 }
 

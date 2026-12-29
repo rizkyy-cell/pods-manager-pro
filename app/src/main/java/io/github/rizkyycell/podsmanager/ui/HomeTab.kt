@@ -77,6 +77,7 @@ fun HomeTab() {
         )
     }
     SetupCard()
+    PodsPhoto(Modifier.fillMaxWidth().height(170.dp))
     BatterySection(state)
 }
 
