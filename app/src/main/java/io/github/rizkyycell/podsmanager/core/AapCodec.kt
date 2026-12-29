@@ -17,7 +17,16 @@ object AapCodec {
 
     fun split(data: ByteArray): List<IntArray> {
         val values = IntArray(data.size) { data[it].toInt() and 0xFF }
-        val starts = (0..values.size - HEADER.size).filter { start -> HEADER.indices.all { values[start + it] == HEADER[it] } }
+        val starts = ArrayList<Int>()
+        var position = 0
+        while (position + HEADER.size <= values.size) {
+            if (HEADER.indices.all { values[position + it] == HEADER[it] }) {
+                starts += position
+                position += MIN_PACKET
+            } else {
+                position++
+            }
+        }
         return starts.mapIndexed { index, start ->
             values.copyOfRange(start, starts.getOrElse(index + 1) { values.size })
         }
@@ -25,6 +34,7 @@ object AapCodec {
 
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 
+    private const val MIN_PACKET = 7
     private val HEADER = intArrayOf(0x04, 0x00, 0x04, 0x00)
 }
 

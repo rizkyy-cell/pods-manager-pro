@@ -29,6 +29,7 @@ data class LinkState(
 @SuppressLint("MissingPermission")
 class DirectLink(private val handler: Handler, private val onReading: (PodsReading) -> Unit) {
     private var socket: BluetoothSocket? = null
+    @Volatile
     private var session = 0
     private var answered = false
     var hasBattery = false
@@ -60,6 +61,8 @@ class DirectLink(private val handler: Handler, private val onReading: (PodsReadi
         val decoder = AapDecoder()
         var opened: BluetoothSocket? = null
         try {
+            Thread.sleep(SETTLE_TIME)
+            if (id != session) return
             val link = create(device)
             opened = link
             handler.post { if (id == session) socket = link else runCatching { link.close() } }
@@ -136,6 +139,7 @@ class DirectLink(private val handler: Handler, private val onReading: (PodsReadi
 
     companion object {
         private const val ANSWER_TIMEOUT = 12_000L
+        private const val SETTLE_TIME = 1_500L
         private const val PACKET_GAP = 250L
         private const val LOGGED_BYTES = 32
         private var current: DirectLink? = null
