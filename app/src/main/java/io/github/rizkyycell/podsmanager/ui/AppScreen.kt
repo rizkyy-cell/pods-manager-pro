@@ -33,10 +33,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
 
 private enum class Tab(val label: String, @DrawableRes val icon: Int) {
@@ -51,6 +51,7 @@ fun AppScreen() {
     val palette = LocalPalette.current
     var index by rememberSaveable { mutableIntStateOf(0) }
     val tab = Tab.entries[index]
+    val labelSize = with(LocalDensity.current) { 12.dp.toSp() }
     Box(
         Modifier
             .fillMaxSize()
@@ -107,7 +108,7 @@ fun AppScreen() {
                 ) {
                     val tint = if (active) palette.text else palette.muted
                     Icon(painterResource(item.icon), null, Modifier.size(22.dp), tint)
-                    Text(item.label, color = tint, fontSize = 12.sp)
+                    Text(item.label, color = tint, fontSize = labelSize, maxLines = 1, softWrap = false)
                 }
             }
         }

@@ -110,7 +110,7 @@ private fun EqualizerGroup(settings: Settings) {
             }
             if (settings.eqPreset == EqPreset.CUSTOM) {
                 EqCurve.frequencies.forEachIndexed { index, frequency ->
-                    val name = if (frequency >= 1_000) "${frequency / 1_000.0} kHz" else "$frequency Hz"
+                    val name = if (frequency >= 1_000) "${frequency / 1_000.0} kHz".replace(".0 ", " ") else "$frequency Hz"
                     SliderRow(
                         name,
                         settings.eqBands[index],

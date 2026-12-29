@@ -170,6 +170,8 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
                         label,
                         color = if (active) palette.onSolid else palette.muted,
                         fontSize = 14.sp,
+                        maxLines = 1,
+                        softWrap = false,
                         textAlign = TextAlign.Center,
                     )
                 }

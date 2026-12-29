@@ -10,31 +10,35 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 
 > Masih tahap awal. Laporan hasil di TWS lain sangat membantu.
 
+![Tampilan aplikasi](docs/screenshots.png)
+
 ## Fitur
 
 **Baterai**
-- Kiri, kanan, dan case, lengkap dengan status mengisi daya
-- Status earbud dipakai atau dilepas
-- Baterai gabungan untuk TWS yang tidak mengirim data terpisah
+- Kiri, kanan, dan case, dengan angka yang tidak loncat-loncat
+- Status mengisi daya, dipakai, dan di dalam case
+- Peringatan baterai lemah, bisa dibacakan
+- Widget layar utama dan tombol Control Center
 
 **Popup**
-- Muncul sekali saat TWS tersambung, tidak berulang saat sinyal putus-nyambung
-- Lama tampil dan jeda antar popup bisa diatur
+- Muncul sekali saat TWS tersambung atau case dibuka
+- Latar kaca, warna, foto, GIF, atau video, dengan blur
+- Gaya kartu atau ringkas, di atas, tengah, atau bawah
 
-**Tampilan**
+**Kontrol**
+- Jeda dan lanjut musik otomatis
+- Kamera bawaan yang memotret saat TWS ditekan
+- Equalizer, kalau HP mengizinkan
+- Mode ANC lewat sambungan langsung (uji coba)
+
+**Cari TWS**
+- Bunyikan earbud kiri, kanan, atau keduanya
+- Perkiraan jarak dari sinyal Bluetooth
+- Lokasi HP saat TWS terakhir tersambung
+
+**Lainnya**
 - Tema gelap, terang, atau mengikuti sistem
-
-**Update**
-- Versi baru dicek, diunduh, dan dipasang dari dalam aplikasi
-
-## Rencana
-
-- Latar popup kustom (foto, GIF, video)
-- Widget dan tile Control Center
-- Auto pause saat earbud dilepas
-- Jepret kamera lewat TWS
-- Lokasi terakhir TWS
-- Mode ANC, kalau TWS mendukung
+- Update dicek, diunduh, dan dipasang dari dalam aplikasi
 
 ## Pasang
 
@@ -58,7 +62,7 @@ TWS tidak terbaca? Buka **Pengaturan → Diagnosa → Salin**, lalu tempel di [I
 
 ## Privasi
 
-Data baterai tidak dikirim ke mana pun. Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
+Data baterai, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimpan kalau kamu menyalakannya. Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
 
 ## Build sendiri
 
@@ -67,6 +71,10 @@ Data baterai tidak dikirim ke mana pun. Internet hanya dipakai untuk mengecek da
 ```
 
 Butuh JDK 17 dan Android SDK 35.
+
+## Terima kasih
+
+Format data TWS dipelajari dari dokumentasi [LibrePods](https://github.com/kavishdevar/librepods) dan komunitas [CAPod](https://github.com/d4rken-org/capod).
 
 ## Lisensi
 
