@@ -30,14 +30,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.BatteryTracker
 import io.github.rizkyycell.podsmanager.core.BeaconSelector
-import io.github.rizkyycell.podsmanager.core.PodLevel
 import io.github.rizkyycell.podsmanager.core.PopupGate
 import io.github.rizkyycell.podsmanager.core.ProximityParser
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.data.Snapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +50,7 @@ class PodsService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val selector = BeaconSelector()
+    private val tracker = BatteryTracker()
     private val gate = PopupGate()
     private val refreshTask = Runnable { refreshConnection() }
     private val fallbackTask = Runnable { tryPopup() }
@@ -62,7 +64,8 @@ class PodsService : Service() {
     private var connectedAt = 0L
     private var screenOn = true
     private var lastText: String? = null
-    private var lastPayload: String? = null
+    private var lastSummary: String? = null
+    private val lastPayloads = HashMap<String, String>()
     private var ready = false
 
     private val profileListener = object : BluetoothProfile.ServiceListener {
@@ -122,7 +125,7 @@ class PodsService : Service() {
         adapter?.let { scanner = PodsScanner(it, handler, ::onBeacon) }
         registerEvents()
         openProfiles()
-        scope.launch { PodsRepository.state.collect { showNotification(it) } }
+        scope.launch { PodsRepository.state.collect { onState(it) } }
         scope.launch { PodsRepository.uiVisible.collect { updateScan() } }
         scope.launch {
             Prefs.settings.collect {
@@ -211,7 +214,8 @@ class PodsService : Service() {
         handler.removeCallbacks(fallbackTask)
         target = next
         selector.reset()
-        lastPayload = null
+        tracker.reset()
+        lastPayloads.clear()
         if (next == null) {
             gate.onDisconnected(now)
             PodsRepository.disconnected()
@@ -246,20 +250,29 @@ class PodsService : Service() {
 
     private fun onBeacon(address: String, rssi: Int, data: ByteArray) {
         if (target == null) return
+        val now = SystemClock.elapsedRealtime()
         val reading = ProximityParser.parse(data)
-        val payload = data.take(LOGGED_BYTES).joinToString("") { "%02X".format(it) }
         if (reading == null) {
-            if (payload != lastPayload) PodsRepository.log("$rssi dBm tak dikenal $payload")
-            lastPayload = payload
+            logBeacon(address, rssi, data, "tak dikenal")
             return
         }
-        val now = SystemClock.elapsedRealtime()
-        if (!selector.accept(now, address, reading.model, rssi)) return
-        if (payload != lastPayload) PodsRepository.log("$rssi dBm $payload")
-        lastPayload = payload
-        PodsRepository.reading(reading)
+        if (!selector.accept(now, address, reading.model ?: 0, rssi)) {
+            if (rssi >= NEARBY_RSSI) logBeacon(address, rssi, data, "lain")
+            return
+        }
+        logBeacon(address, rssi, data, "")
+        PodsRepository.reading(tracker.accept(now, reading), rssi)
         gate.onLid(now, reading.lidOpen)
         if (PodsRepository.state.value.hasPods) tryPopup()
+    }
+
+    private fun logBeacon(address: String, rssi: Int, data: ByteArray, note: String) {
+        val hex = data.joinToString("") { "%02X".format(it) }
+        val key = hex.take(LOGGED_BYTES * 2)
+        if (lastPayloads.put(address, key) == key) return
+        if (lastPayloads.size > MAX_ADDRESSES) lastPayloads.clear()
+        val source = address.takeLast(5).replace(":", "")
+        PodsRepository.log(listOf(source, "$rssi", note, hex).filter { it.isNotEmpty() }.joinToString(" "))
     }
 
     private fun onHeadsetBattery(intent: Intent) {
@@ -285,6 +298,14 @@ class PodsService : Service() {
         if (!gate.tryShow(SystemClock.elapsedRealtime())) return
         val settings = Prefs.settings.value
         if (settings.popup && screenOn && Access.overlay(this)) popup?.show(state, settings)
+    }
+
+    private fun onState(state: PodsState) {
+        showNotification(state)
+        val summary = "${state.connected} ${state.deviceName} ${state.summary()}"
+        if (summary == lastSummary) return
+        lastSummary = summary
+        Snapshot.save(state)
     }
 
     private fun enterForeground(): Boolean = runCatching {
@@ -327,14 +348,9 @@ class PodsService : Service() {
 
     private fun describe(state: PodsState): String = when {
         !state.connected -> "Menunggu TWS tersambung"
-        state.hasPods -> listOf("Kiri" to state.left, "Kanan" to state.right, "Case" to state.case)
-            .filter { it.second.percent != null }
-            .joinToString(" · ") { (label, level) -> "$label ${label(level)}" }
-        state.single != null -> "Baterai ${state.single}%"
+        state.hasData -> state.summary()
         else -> "Tersambung, menunggu data baterai"
     }
-
-    private fun label(level: PodLevel): String = "${level.percent}%" + if (level.charging) " (mengisi)" else ""
 
     companion object {
         private const val CHANNEL_ID = "status"
@@ -344,7 +360,9 @@ class PodsService : Service() {
         private const val SETTLE_DELAY = 800L
         private const val FALLBACK_DELAY = 6_000L
         private const val FAST_PERIOD = 30_000L
-        private const val LOGGED_BYTES = 11
+        private const val LOGGED_BYTES = 9
+        private const val MAX_ADDRESSES = 40
+        private const val NEARBY_RSSI = -65
 
         fun sync(context: Context) {
             val intent = Intent(context, PodsService::class.java)

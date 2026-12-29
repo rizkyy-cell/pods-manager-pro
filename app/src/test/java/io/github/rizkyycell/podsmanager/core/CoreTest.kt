@@ -134,4 +134,71 @@ class CoreTest {
         assertFalse(VersionCompare.isNewer("v0.9.9", "1.0.0"))
         assertFalse(VersionCompare.isNewer("rusak", "1.0.0"))
     }
+
+    private fun reading(status: Int, pods: Int, flags: Int) = ProximityParser.parse(message(status, pods, flags))!!
+
+    @Test
+    fun readsWhichPodIsInCase() {
+        val one = reading(0x73, 0x76, 0x13)
+        assertTrue(one.left.inCase)
+        assertFalse(one.right.inCase)
+        assertTrue(one.right.inEar)
+        assertTrue(one.caseTrusted)
+        val worn = reading(0x0B, 0x76, 0x03)
+        assertTrue(worn.left.inEar && worn.right.inEar)
+        assertFalse(worn.caseTrusted)
+        val other = reading(0x13, 0x76, 0x03)
+        assertTrue(other.left.inCase)
+        assertTrue(other.right.inEar)
+    }
+
+    @Test
+    fun alternatingLevelsStayStill() {
+        val tracker = BatteryTracker()
+        val shown = (0 until 300).map { tick ->
+            tracker.accept(tick * 1_000L, reading(0x01, if (tick % 2 == 0) 0x66 else 0x65, 0x43)).right.percent
+        }
+        assertEquals(60, shown.first())
+        assertEquals(setOf(50), shown.drop(1).toSet())
+    }
+
+    @Test
+    fun realRiseIsAcceptedWhenItLasts() {
+        val tracker = BatteryTracker()
+        tracker.accept(0, reading(0x01, 0x55, 0x03))
+        assertEquals(50, tracker.accept(1_000, reading(0x01, 0x58, 0x03)).right.percent)
+        assertEquals(50, tracker.accept(30_000, reading(0x01, 0x58, 0x03)).right.percent)
+        assertEquals(80, tracker.accept(62_000, reading(0x01, 0x58, 0x03)).right.percent)
+    }
+
+    @Test
+    fun caseLevelOnlyFollowsPodsInCase() {
+        val tracker = BatteryTracker()
+        assertEquals(30, tracker.accept(0, reading(0x01, 0x66, 0x43)).case.percent)
+        assertFalse(tracker.accept(500, reading(0x01, 0x66, 0x43)).case.charging)
+        assertEquals(100, tracker.accept(1_000, reading(0x51, 0x66, 0x0A)).case.percent)
+        for (t in 2_000L..120_000L step 1_000L) {
+            assertEquals(100, tracker.accept(t, reading(0x01, 0x66, 0x43)).case.percent)
+        }
+    }
+
+    @Test
+    fun guessesChargingInsideCase() {
+        val tracker = BatteryTracker()
+        val guess = tracker.accept(0, reading(0x51, 0x66, 0x0A))
+        assertTrue(guess.right.charging && guess.right.estimated)
+        assertFalse(guess.left.charging)
+        val real = tracker.accept(1_000, reading(0x51, 0x66, 0x1A))
+        assertTrue(real.right.charging)
+        assertFalse(real.right.estimated)
+        assertFalse(BatteryTracker().accept(0, reading(0x51, 0x6A, 0x0A)).right.charging)
+    }
+
+    @Test
+    fun shortUnknownKeepsLastLevel() {
+        val tracker = BatteryTracker()
+        tracker.accept(0, reading(0x01, 0x66, 0x03))
+        assertEquals(60, tracker.accept(10_000, reading(0x01, 0xF6, 0x03)).left.percent)
+        assertNull(tracker.accept(45_000, reading(0x01, 0xF6, 0x03)).left.percent)
+    }
 }

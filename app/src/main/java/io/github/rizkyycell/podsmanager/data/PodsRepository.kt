@@ -20,14 +20,31 @@ data class PodsState(
     val case: PodLevel = PodLevel(),
     val single: Int? = null,
     val updatedAt: Long? = null,
+    val caseSeenAt: Long? = null,
+    val earSeen: Boolean = false,
+    val rssi: Int? = null,
 ) {
     val hasPods: Boolean get() = left.percent != null || right.percent != null
     val hasData: Boolean get() = hasPods || single != null
     val headline: Int? get() = listOfNotNull(left.percent, right.percent).minOrNull() ?: single
+
+    fun caseAge(now: Long): Long? = caseSeenAt?.let { now - it }?.takeIf { it > CASE_FRESH }
+
+    fun summary(): String = when {
+        hasPods -> listOf("Kiri" to left, "Kanan" to right, "Case" to case)
+            .filter { it.second.percent != null }
+            .joinToString(" · ") { (name, level) -> "$name ${level.percent}%" + if (level.charging) " (mengisi)" else "" }
+        single != null -> "Baterai $single%"
+        else -> "Belum ada data baterai"
+    }
+
+    private companion object {
+        const val CASE_FRESH = 60_000L
+    }
 }
 
 object PodsRepository {
-    private const val LOG_SIZE = 40
+    private const val LOG_SIZE = 150
     private val current = MutableStateFlow(PodsState())
     private val lines = MutableStateFlow<List<String>>(emptyList())
     val state: StateFlow<PodsState> = current.asStateFlow()
@@ -39,16 +56,25 @@ object PodsRepository {
         else PodsState(connected = true, deviceName = name, deviceAddress = address)
     }
 
-    fun disconnected() = current.update { it.copy(connected = false) }
+    fun disconnected() = current.update { it.copy(connected = false, rssi = null) }
 
-    fun reading(value: PodsReading) = current.update {
+    fun reading(value: PodsReading, rssi: Int? = null) = current.update {
+        val now = System.currentTimeMillis()
+        val keepOldCase = !value.caseTrusted && it.caseSeenAt != null
         it.copy(
-            model = value.model,
+            model = value.model ?: it.model,
             left = value.left,
             right = value.right,
-            case = if (value.case.percent == null) it.case.copy(charging = false) else value.case,
-            updatedAt = System.currentTimeMillis(),
+            case = if (keepOldCase || value.case.percent == null) it.case.copy(charging = false) else value.case,
+            updatedAt = now,
+            caseSeenAt = if (value.caseTrusted && value.case.percent != null) now else it.caseSeenAt,
+            earSeen = it.earSeen || value.left.inEar || value.right.inEar,
+            rssi = rssi ?: it.rssi,
         )
+    }
+
+    fun restore(state: PodsState) {
+        current.value = state.copy(connected = false)
     }
 
     fun single(percent: Int) = current.update {

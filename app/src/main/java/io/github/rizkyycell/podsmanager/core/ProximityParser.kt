@@ -4,14 +4,17 @@ data class PodLevel(
     val percent: Int? = null,
     val charging: Boolean = false,
     val inEar: Boolean = false,
+    val inCase: Boolean = false,
+    val estimated: Boolean = false,
 )
 
 data class PodsReading(
-    val model: Int,
+    val model: Int?,
     val left: PodLevel,
     val right: PodLevel,
     val case: PodLevel,
     val lidOpen: Boolean?,
+    val caseTrusted: Boolean,
 )
 
 object ProximityParser {
@@ -44,17 +47,29 @@ object ProximityParser {
         val flags = payload[5] shr 4
         val lid = payload[6]
         val leftIsPrimary = status.bit(5)
-        val low = level(pods and 0x0F)
-        val high = level(pods shr 4)
-        val primary = PodLevel(low, flags.bit(0), status.bit(1))
-        val secondary = PodLevel(high, flags.bit(1), status.bit(3))
-        val inCase = status.bit(2) || status.bit(4) || status.bit(6)
+        val primaryInCase = status.bit(6) || status.bit(2)
+        val secondaryInCase = status.bit(2) || (status.bit(4) && !status.bit(6))
+        val primaryEar = if (status.bit(6)) status.bit(3) else status.bit(1)
+        val secondaryEar = if (status.bit(6)) status.bit(1) else status.bit(3)
+        val primary = PodLevel(
+            percent = level(pods and 0x0F),
+            charging = flags.bit(0),
+            inEar = primaryEar && !primaryInCase,
+            inCase = primaryInCase,
+        )
+        val secondary = PodLevel(
+            percent = level(pods shr 4),
+            charging = flags.bit(1),
+            inEar = secondaryEar && !secondaryInCase,
+            inCase = secondaryInCase,
+        )
         return PodsReading(
             model = model,
             left = if (leftIsPrimary) primary else secondary,
             right = if (leftIsPrimary) secondary else primary,
             case = PodLevel(level(payload[5] and 0x0F), flags.bit(2)),
-            lidOpen = if (inCase) !lid.bit(3) else null,
+            lidOpen = if (primaryInCase) !lid.bit(3) else null,
+            caseTrusted = primaryInCase || secondaryInCase,
         )
     }
 

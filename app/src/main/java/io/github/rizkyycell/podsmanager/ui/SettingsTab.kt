@@ -148,6 +148,8 @@ private fun copyLog(context: Context, log: List<String>) {
         "Pods Manager Pro ${BuildConfig.VERSION_NAME}",
         "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
         "TWS ${state.deviceName}, model ${state.model?.let { "0x%04X".format(it) }}",
+        state.summary(),
+        "Status dipakai pernah terbaca: ${if (state.earSeen) "ya" else "tidak"}",
     )
     val clip = ClipData.newPlainText("Diagnosa", (header + log).joinToString("\n"))
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)

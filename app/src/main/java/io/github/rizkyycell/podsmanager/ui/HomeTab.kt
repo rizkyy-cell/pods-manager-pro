@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.PodsRepository
@@ -41,6 +45,9 @@ import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.service.PodsService
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun HomeTab() {
@@ -123,15 +130,15 @@ private fun BatterySection(state: PodsState) {
         if (state.hasPods || state.single == null) {
             BatteryColumn("Kiri", state.left, Modifier.weight(1f))
             BatteryColumn("Kanan", state.right, Modifier.weight(1f))
-            BatteryColumn("Case", state.case, Modifier.weight(1f))
+            BatteryColumn(caseLabel(state), state.case, Modifier.weight(1f))
         } else {
             BatteryColumn("Baterai", PodLevel(state.single), Modifier.weight(1f))
         }
     }
     if (state.hasPods) {
         Group("Status") {
-            InfoRow("Earbud kiri", position(state.left))
-            InfoRow("Earbud kanan", position(state.right))
+            InfoRow("Earbud kiri", position(state.left, state.earSeen))
+            InfoRow("Earbud kanan", position(state.right, state.earSeen))
             InfoRow("Case", if (state.case.charging) "Mengisi daya" else "Tidak mengisi")
         }
     }
@@ -153,6 +160,20 @@ private fun BatteryColumn(name: String, level: PodLevel, modifier: Modifier) {
             contentAlignment = Alignment.BottomCenter,
         ) {
             Box(Modifier.fillMaxWidth().fillMaxHeight(fill).clip(shape).background(palette.solid))
+            if (level.charging) {
+                Icon(
+                    painterResource(R.drawable.ic_bolt),
+                    "Mengisi daya",
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp)
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(palette.bar.copy(alpha = 1f))
+                        .padding(6.dp),
+                    palette.accent,
+                )
+            }
         }
         Text(
             level.percent?.let { "$it%" } ?: "–",
@@ -165,10 +186,19 @@ private fun BatteryColumn(name: String, level: PodLevel, modifier: Modifier) {
     }
 }
 
-private fun position(level: PodLevel): String = when {
+private fun caseLabel(state: PodsState): String {
+    val seen = state.caseSeenAt ?: return "Case"
+    if (state.caseAge(System.currentTimeMillis()) == null) return "Case"
+    return "Case · ${SimpleDateFormat("HH.mm", Locale.US).format(Date(seen))}"
+}
+
+private fun position(level: PodLevel, earSeen: Boolean): String = when {
+    level.charging && level.estimated -> "Mengisi (perkiraan)"
     level.charging -> "Mengisi daya"
+    level.inCase -> "Di dalam case"
     level.inEar -> "Dipakai"
-    else -> "Dilepas"
+    earSeen -> "Dilepas"
+    else -> "Di luar case"
 }
 
 @Composable
