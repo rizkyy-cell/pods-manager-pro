@@ -41,6 +41,7 @@ import io.github.rizkyycell.podsmanager.R
 
 private enum class Tab(val label: String, @DrawableRes val icon: Int) {
     HOME("Beranda", R.drawable.ic_home),
+    CONTROL("Kontrol", R.drawable.ic_control),
     LOOK("Tampilan", R.drawable.ic_theme),
     SETTINGS("Pengaturan", R.drawable.ic_tune),
 }
@@ -76,6 +77,7 @@ fun AppScreen() {
             ) {
                 when (tab) {
                     Tab.HOME -> HomeTab()
+                    Tab.CONTROL -> ControlTab()
                     Tab.LOOK -> LookTab()
                     Tab.SETTINGS -> SettingsTab()
                 }

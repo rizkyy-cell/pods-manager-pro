@@ -201,4 +201,52 @@ class CoreTest {
         assertEquals(60, tracker.accept(10_000, reading(0x01, 0xF6, 0x03)).left.percent)
         assertNull(tracker.accept(45_000, reading(0x01, 0xF6, 0x03)).left.percent)
     }
+
+    private val ear = PodLevel(50, inEar = true)
+    private val out = PodLevel(50)
+    private val cased = PodLevel(50, inCase = true)
+
+    @Test
+    fun wearChangesNeedConfirmation() {
+        val wear = WearTracker()
+        assertEquals(WearChange.NONE, wear.update(ear, ear, true))
+        assertEquals(WearChange.NONE, wear.update(out, ear, true))
+        assertEquals(WearChange.NONE, wear.update(ear, ear, true))
+        assertEquals(WearChange.NONE, wear.update(out, ear, true))
+        assertEquals(WearChange.REMOVED, wear.update(out, ear, true))
+        wear.update(ear, ear, true)
+        assertEquals(WearChange.RETURNED, wear.update(ear, ear, true))
+    }
+
+    @Test
+    fun wearFallsBackToCase() {
+        val wear = WearTracker()
+        wear.update(out, out, false)
+        wear.update(cased, out, false)
+        assertEquals(WearChange.REMOVED, wear.update(cased, out, false))
+        assertEquals(WearChange.NONE, wear.update(ear, ear, true))
+    }
+
+    @Test
+    fun lowBatteryWarnsOnceUntilCharged() {
+        val gate = LowBatteryGate()
+        assertFalse(gate.check("L", PodLevel(30), 20))
+        assertTrue(gate.check("L", PodLevel(20), 20))
+        assertFalse(gate.check("L", PodLevel(10), 20))
+        assertFalse(gate.check("L", PodLevel(30), 20))
+        assertFalse(gate.check("L", PodLevel(20), 20))
+        assertFalse(gate.check("L", PodLevel(20, charging = true), 20))
+        assertTrue(gate.check("L", PodLevel(20), 20))
+        assertFalse(gate.check("R", PodLevel(), 20))
+    }
+
+    @Test
+    fun equalizerCurveFollowsBands() {
+        val gains = listOf(6, 0, 0, 0, -6)
+        assertEquals(6.0, EqCurve.gainAt(20.0, gains), 0.001)
+        assertEquals(0.0, EqCurve.gainAt(910.0, gains), 0.001)
+        assertEquals(-6.0, EqCurve.gainAt(20_000.0, gains), 0.001)
+        assertTrue(EqCurve.gainAt(120.0, gains) in 0.5..5.5)
+        EqPreset.entries.forEach { assertEquals(EqCurve.frequencies.size, it.gains.size) }
+    }
 }

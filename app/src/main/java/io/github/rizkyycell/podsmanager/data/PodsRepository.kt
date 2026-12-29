@@ -50,6 +50,7 @@ object PodsRepository {
     val state: StateFlow<PodsState> = current.asStateFlow()
     val log: StateFlow<List<String>> = lines.asStateFlow()
     val uiVisible = MutableStateFlow(false)
+    val exclusiveAudio = MutableStateFlow(false)
 
     fun connected(address: String, name: String) = current.update {
         if (it.deviceAddress == address) it.copy(connected = true, deviceName = name)

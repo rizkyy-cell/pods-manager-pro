@@ -40,6 +40,7 @@ import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Snapshot
+import io.github.rizkyycell.podsmanager.system.BatteryWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +57,8 @@ class PodsService : Service() {
     private val refreshTask = Runnable { refreshConnection() }
     private val fallbackTask = Runnable { tryPopup() }
     private val calmTask = Runnable { updateScan() }
+    private val effects = SoundEffects()
+    private var automation: Automation? = null
     private var adapter: BluetoothAdapter? = null
     private var scanner: PodsScanner? = null
     private var popup: PopupWindow? = null
@@ -122,6 +125,7 @@ class PodsService : Service() {
         ready = true
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         popup = PopupWindow(this)
+        automation = Automation(this)
         adapter = getSystemService(BluetoothManager::class.java)?.adapter
         adapter?.let { scanner = PodsScanner(it, handler, ::onBeacon) }
         registerEvents()
@@ -132,6 +136,7 @@ class PodsService : Service() {
             Prefs.settings.collect {
                 gate.cooldown = it.popupCooldown * 1_000L
                 refreshConnection()
+                effects.apply(it, target != null)
             }
         }
     }
@@ -149,6 +154,8 @@ class PodsService : Service() {
             runCatching { unregisterReceiver(receiver) }
             scanner?.setMode(null)
             popup?.hide()
+            automation?.close()
+            effects.release()
             closeProfiles()
             PodsRepository.disconnected()
         }
@@ -219,12 +226,14 @@ class PodsService : Service() {
         lastPayloads.clear()
         if (next == null) {
             gate.onDisconnected(now)
+            automation?.onDisconnected()
             PodsRepository.disconnected()
             PodsRepository.log("terputus")
             popup?.hide()
         } else {
             connectedAt = now
             gate.onConnected(now)
+            automation?.onConnected()
             val name = Access.displayName(next)
             PodsRepository.connected(next.address, name)
             PodsRepository.log("tersambung ke $name")
@@ -233,6 +242,7 @@ class PodsService : Service() {
             handler.removeCallbacks(calmTask)
             handler.postDelayed(calmTask, FAST_PERIOD)
         }
+        effects.apply(Prefs.settings.value, next != null)
         updateScan()
     }
 
@@ -263,6 +273,7 @@ class PodsService : Service() {
         }
         logBeacon(address, rssi, data, "")
         PodsRepository.reading(tracker.accept(now, reading), rssi)
+        automation?.onReading(PodsRepository.state.value)
         gate.onLid(now, reading.lidOpen)
         if (PodsRepository.state.value.hasPods) tryPopup()
     }
@@ -309,6 +320,7 @@ class PodsService : Service() {
         if (summary == lastSummary) return
         lastSummary = summary
         Snapshot.save(state)
+        BatteryWidget.refresh(this)
     }
 
     private fun enterForeground(): Boolean = runCatching {

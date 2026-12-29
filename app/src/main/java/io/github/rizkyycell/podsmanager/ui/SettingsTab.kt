@@ -1,7 +1,9 @@
 package io.github.rizkyycell.podsmanager.ui
 
+import android.appwidget.AppWidgetManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
@@ -29,10 +31,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.BuildConfig
+import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.service.PodsService
+import io.github.rizkyycell.podsmanager.system.BatteryTile
+import io.github.rizkyycell.podsmanager.system.Pin
+import io.github.rizkyycell.podsmanager.system.SmallWidget
+import io.github.rizkyycell.podsmanager.system.WideWidget
 import io.github.rizkyycell.podsmanager.update.UpdateState
 import io.github.rizkyycell.podsmanager.update.Updater
 
@@ -95,6 +102,7 @@ fun SettingsTab() {
             }
         }
     }
+    ShortcutGroup()
     Group("Versi dan update") {
         val busy = update is UpdateState.Checking ||
             update is UpdateState.Downloading || update is UpdateState.Installing
@@ -116,6 +124,31 @@ fun SettingsTab() {
         )
     }
     Text("Made by JR乂REZKYY", color = palette.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
+}
+
+@Composable
+private fun ShortcutGroup() {
+    val context = LocalContext.current
+    val manager = remember { AppWidgetManager.getInstance(context) }
+    Group("Pintasan") {
+        if (manager?.isRequestPinAppWidgetSupported == true) {
+            ActionRow("Widget lebar", "Kiri, kanan, dan case", "Pasang") {
+                manager.requestPinAppWidget(ComponentName(context, WideWidget::class.java), null, null)
+            }
+            ActionRow("Widget kecil", "Satu angka baterai", "Pasang") {
+                manager.requestPinAppWidget(ComponentName(context, SmallWidget::class.java), null, null)
+            }
+        } else {
+            Note("Pasang widget lewat tekan lama di layar utama.")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActionRow("Control Center", "Tombol baterai TWS", "Pasang") {
+                Pin.tile(context, BatteryTile::class.java, "Baterai TWS", R.drawable.ic_buds)
+            }
+        } else {
+            Note("Tombol Control Center bisa ditambah lewat mode edit panel atas.")
+        }
+    }
 }
 
 @Composable
