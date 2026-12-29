@@ -135,24 +135,24 @@ private fun ShortcutGroup(settings: Settings) {
     val manager = remember { AppWidgetManager.getInstance(context) }
     Group("Pintasan") {
         if (manager?.isRequestPinAppWidgetSupported == true) {
-            ActionRow("Widget lebar", "Kiri, kanan, dan case", "Pasang") {
+            ActionRow("Widget lebar", "Kiri, kanan, dan case di layar utama", "Pasang") {
                 manager.requestPinAppWidget(ComponentName(context, WideWidget::class.java), null, null)
             }
-            ActionRow("Widget kecil", "Satu angka baterai", "Pasang") {
+            ActionRow("Widget kecil", "Satu angka baterai di layar utama", "Pasang") {
                 manager.requestPinAppWidget(ComponentName(context, SmallWidget::class.java), null, null)
             }
         } else {
             Note("Pasang widget lewat tekan lama di layar utama.")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ActionRow("Control Center", "Tombol baterai TWS", "Pasang") {
+            ActionRow("Tombol baterai", "Untuk Control Center", "Pasang") {
                 Pin.tile(context, BatteryTile::class.java, "Baterai TWS", R.drawable.ic_buds)
             }
-            ActionRow("Control Center", "Tombol kamera TWS", "Pasang") {
+            ActionRow("Tombol kamera", "Untuk Control Center", "Pasang") {
                 Pin.tile(context, CameraTile::class.java, "Kamera TWS", R.drawable.ic_camera)
             }
             if (settings.directLink) {
-                ActionRow("Control Center", "Tombol mode ANC", "Pasang") {
+                ActionRow("Tombol mode ANC", "Untuk Control Center", "Pasang") {
                     Pin.tile(context, NoiseTile::class.java, "Mode suara TWS", R.drawable.ic_control)
                 }
             }

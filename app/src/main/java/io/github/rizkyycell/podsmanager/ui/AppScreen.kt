@@ -69,8 +69,8 @@ fun AppScreen() {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
+                    .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
                     .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(22.dp),
