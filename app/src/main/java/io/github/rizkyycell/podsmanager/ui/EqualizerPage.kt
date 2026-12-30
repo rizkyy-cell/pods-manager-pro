@@ -7,8 +7,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +60,7 @@ import io.github.rizkyycell.podsmanager.core.EqEffect
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.service.EffectState
 import io.github.rizkyycell.podsmanager.service.SoundEffects
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private enum class Shelf(val label: String) { MUSIC("Musik"), HEADSET("Headset"), MINE("Milikku") }
@@ -205,6 +210,7 @@ private fun Band(frequency: Int, gain: Int, modifier: Modifier, onChange: (Int) 
     val limit = EqCurve.MAX_GAIN
     var drag by remember { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onChange)
+    val current by rememberUpdatedState(gain)
     val shown by animateFloatAsState(gain.toFloat(), label = "band")
     val value = drag ?: shown
     val name = if (frequency >= 1_000) "${frequency / 1_000}k" else "$frequency"
@@ -224,16 +230,19 @@ private fun Band(frequency: Int, gain: Int, modifier: Modifier, onChange: (Int) 
                 }
                 .pointerInput(Unit) {
                     fun level(y: Float) = (limit - y / size.height * limit * 2).coerceIn(-limit.toFloat(), limit.toFloat())
-                    detectVerticalDragGestures(
-                        onDragStart = { drag = level(it.y) },
-                        onDragEnd = {
-                            drag?.let { change(it.roundToInt()) }
-                            drag = null
-                        },
-                        onDragCancel = { drag = null },
-                    ) { event, _ ->
-                        event.consume()
-                        drag = level(event.position.y)
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val thumb = size.height * (0.5f - current / (limit * 2f))
+                        if (abs(down.position.y - thumb) > 30.dp.toPx()) return@awaitEachGesture
+                        val first = awaitVerticalTouchSlopOrCancellation(down.id) { event, _ -> event.consume() }
+                            ?: return@awaitEachGesture
+                        drag = level(first.position.y)
+                        verticalDrag(first.id) {
+                            it.consume()
+                            drag = level(it.position.y)
+                        }
+                        drag?.let { change(it.roundToInt()) }
+                        drag = null
                     }
                 }
                 .pointerInput(Unit) {
@@ -243,10 +252,10 @@ private fun Band(frequency: Int, gain: Int, modifier: Modifier, onChange: (Int) 
             val wide = 5.dp.toPx()
             val middle = size.width / 2
             val round = CornerRadius(wide / 2)
-            val y = size.height * (0.5f - value / (limit * 2)) 
+            val y = size.height * (0.5f - value / (limit * 2))
             drawRoundRect(palette.divider, Offset(middle - wide / 2, 0f), Size(wide, size.height), round)
             val top = minOf(y, size.height / 2)
-            val tall = kotlin.math.abs(y - size.height / 2)
+            val tall = abs(y - size.height / 2)
             drawRoundRect(palette.accent, Offset(middle - wide / 2, top), Size(wide, tall), round)
             val radius = 8.dp.toPx()
             drawCircle(palette.solid, radius, Offset(middle, y.coerceIn(radius, size.height - radius)))
