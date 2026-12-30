@@ -46,6 +46,7 @@ fun ControlTab() {
     FindGroup(settings)
     AutomaticGroup(settings)
     BatteryAlertGroup(settings)
+    AnnounceGroup(settings)
     ConnectGroup(settings)
     EqualizerGroup(settings)
     AmbientGroup(settings)

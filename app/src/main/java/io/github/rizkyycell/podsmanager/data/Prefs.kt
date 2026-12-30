@@ -39,6 +39,13 @@ enum class PopupRange(val label: String, val minRssi: Int) {
     CLOSE("Dekat", -55),
 }
 
+enum class Accent(val label: String, val dark: Long, val light: Long) {
+    MINT("Mint", 0xFF8FCBA6, 0xFF2F7D4F),
+    BLUE("Biru", 0xFF9DB8E0, 0xFF2F5D9B),
+    SAND("Pasir", 0xFFD9C49A, 0xFF7A6030),
+    ROSE("Mawar", 0xFFE0A9B4, 0xFF9B3F55),
+}
+
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val monitor: Boolean = true,
@@ -62,6 +69,12 @@ data class Settings(
     val loudAlert: Boolean = false,
     val bassBoost: Int = 0,
     val surround: Int = 0,
+    val accent: Accent = Accent.MINT,
+    val customName: String = "",
+    val announceApps: Boolean = false,
+    val announceCalls: Boolean = false,
+    val announceScreenOff: Boolean = true,
+    val announcePackages: Set<String> = emptySet(),
     val popupBackground: PopupBackground = PopupBackground.GLASS,
     val popupColorStart: Int = 0xFF1C1C20.toInt(),
     val popupColorEnd: Int = 0xFF1C1C20.toInt(),
@@ -114,6 +127,12 @@ object Prefs {
             loudAlert = store.getBoolean("loudAlert", base.loudAlert),
             bassBoost = store.getInt("bassBoost", base.bassBoost),
             surround = store.getInt("surround", base.surround),
+            accent = choice("accent", base.accent),
+            customName = store.getString("customName", null).orEmpty(),
+            announceApps = store.getBoolean("announceApps", base.announceApps),
+            announceCalls = store.getBoolean("announceCalls", base.announceCalls),
+            announceScreenOff = store.getBoolean("announceScreenOff", base.announceScreenOff),
+            announcePackages = store.getStringSet("announcePackages", null)?.toSet().orEmpty(),
             popupBackground = choice("popupBackground", base.popupBackground),
             popupColorStart = store.getInt("popupColorStart", base.popupColorStart),
             popupColorEnd = store.getInt("popupColorEnd", base.popupColorEnd),
@@ -166,6 +185,12 @@ object Prefs {
             .putBoolean("loudAlert", next.loudAlert)
             .putInt("bassBoost", next.bassBoost)
             .putInt("surround", next.surround)
+            .putString("accent", next.accent.name)
+            .putString("customName", next.customName)
+            .putBoolean("announceApps", next.announceApps)
+            .putBoolean("announceCalls", next.announceCalls)
+            .putBoolean("announceScreenOff", next.announceScreenOff)
+            .putStringSet("announcePackages", next.announcePackages)
             .putString("popupBackground", next.popupBackground.name)
             .putInt("popupColorStart", next.popupColorStart)
             .putInt("popupColorEnd", next.popupColorEnd)

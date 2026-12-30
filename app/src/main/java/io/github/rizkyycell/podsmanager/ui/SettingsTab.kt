@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.BuildConfig
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.data.Access
+import io.github.rizkyycell.podsmanager.data.CrashLog
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
@@ -42,6 +44,7 @@ import io.github.rizkyycell.podsmanager.system.CameraTile
 import io.github.rizkyycell.podsmanager.system.NoiseTile
 import io.github.rizkyycell.podsmanager.system.Pin
 import io.github.rizkyycell.podsmanager.system.SmallWidget
+import io.github.rizkyycell.podsmanager.system.StripWidget
 import io.github.rizkyycell.podsmanager.system.WideWidget
 import io.github.rizkyycell.podsmanager.update.UpdateState
 import io.github.rizkyycell.podsmanager.update.Updater
@@ -75,6 +78,17 @@ fun SettingsTab() {
         SwitchRow("Persen di ikon notifikasi", "Angka baterai terendah di status bar", settings.statusPercent) { value ->
             Prefs.update { it.copy(statusPercent = value) }
         }
+        OutlinedTextField(
+            value = settings.customName,
+            onValueChange = { value ->
+                val name = value.take(30)
+                Prefs.update { it.copy(customName = name) }
+                PodsRepository.rename(name)
+            },
+            label = { Text("Nama TWS di aplikasi") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        )
         DeviceRow("Otomatis", settings.deviceAddress == null) {
             Prefs.update { it.copy(deviceAddress = null) }
         }
@@ -116,7 +130,7 @@ fun SettingsTab() {
         }
     }
     Group("Diagnosa") {
-        ActionRow("Catatan sinyal", "Salin lalu kirim kalau baterai tidak terbaca", "Salin", enabled = log.isNotEmpty()) {
+        ActionRow("Catatan sinyal", "Salin lalu kirim kalau baterai tidak terbaca", "Salin", enabled = log.isNotEmpty() || CrashLog.read() != null) {
             copyLog(context, log)
         }
         Text(
@@ -139,6 +153,9 @@ private fun ShortcutGroup(settings: Settings) {
         if (manager?.isRequestPinAppWidgetSupported == true) {
             ActionRow("Widget lebar", "Kiri, kanan, dan case di layar utama", "Pasang") {
                 manager.requestPinAppWidget(ComponentName(context, WideWidget::class.java), null, null)
+            }
+            ActionRow("Widget strip", "Satu baris kiri, kanan, case", "Pasang") {
+                manager.requestPinAppWidget(ComponentName(context, StripWidget::class.java), null, null)
             }
             ActionRow("Widget kecil", "Satu angka baterai di layar utama", "Pasang") {
                 manager.requestPinAppWidget(ComponentName(context, SmallWidget::class.java), null, null)
@@ -190,6 +207,7 @@ private fun updateText(state: UpdateState): String = when (state) {
 
 private fun copyLog(context: Context, log: List<String>) {
     val state = PodsRepository.state.value
+    val crash = CrashLog.read()?.let { listOf("Crash terakhir:", it) }.orEmpty()
     val header = listOf(
         "Pods Manager Pro ${BuildConfig.VERSION_NAME}",
         "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
@@ -197,7 +215,7 @@ private fun copyLog(context: Context, log: List<String>) {
         state.summary(),
         "Status dipakai pernah terbaca: ${if (state.earSeen) "ya" else "tidak"}",
     )
-    val clip = ClipData.newPlainText("Diagnosa", (header + log).joinToString("\n"))
+    val clip = ClipData.newPlainText("Diagnosa", (header + log + crash).joinToString("\n"))
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, "Tersalin", Toast.LENGTH_SHORT).show()

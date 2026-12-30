@@ -226,7 +226,7 @@ class PopupWindow(private val context: Context) {
                 },
             )
         }
-        addView(label(state.deviceName ?: "TWS", 18f, tints.text, true))
+        addView(label(state.shownName ?: "TWS", 18f, tints.text, true))
         addView(label(if (state.connected) "Tersambung" else "Terputus", 13f, tints.muted, false))
         val row = LinearLayout(context).apply { setPadding(0, dp(18), 0, 0) }
         if (state.hasPods) {
@@ -242,7 +242,7 @@ class PopupWindow(private val context: Context) {
     private fun compactContent(state: PodsState, tints: Tints): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(20), dp(14), dp(20), dp(14))
-        addView(label(state.deviceName ?: "TWS", 15f, tints.text, true), weight())
+        addView(label(state.shownName ?: "TWS", 15f, tints.text, true), weight())
         val parts = if (state.hasPods) {
             listOf("L" to state.left, "R" to state.right, "Case" to state.case).filter { it.second.percent != null }
         } else {

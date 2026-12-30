@@ -23,12 +23,15 @@ data class PodsState(
     val caseSeenAt: Long? = null,
     val earSeen: Boolean = false,
     val rssi: Int? = null,
+    val custom: String = "",
 ) {
     val hasPods: Boolean get() = left.percent != null || right.percent != null
     val hasData: Boolean get() = hasPods || single != null
     val headline: Int? get() = listOfNotNull(left.percent, right.percent).minOrNull() ?: single
 
     fun caseAge(now: Long): Long? = caseSeenAt?.let { now - it }?.takeIf { it > CASE_FRESH }
+
+    val shownName: String? get() = deviceName?.let { custom.ifBlank { it } }
 
     fun summary(): String = when {
         hasPods -> listOf("Kiri" to left, "Kanan" to right, "Case" to case)
@@ -54,8 +57,10 @@ object PodsRepository {
 
     fun connected(address: String, name: String) = current.update {
         if (it.deviceAddress == address) it.copy(connected = true, deviceName = name)
-        else PodsState(connected = true, deviceName = name, deviceAddress = address)
+        else PodsState(connected = true, deviceName = name, deviceAddress = address, custom = it.custom)
     }
+
+    fun rename(name: String) = current.update { it.copy(custom = name) }
 
     fun disconnected() = current.update { it.copy(connected = false, rssi = null) }
 

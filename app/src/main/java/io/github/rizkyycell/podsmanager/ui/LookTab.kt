@@ -34,6 +34,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.data.Accent
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
@@ -73,6 +74,9 @@ fun LookTab() {
     Group("Tema") {
         Choice("Mode warna", ThemeMode.entries.map { it to it.label }, settings.theme) { value ->
             Prefs.update { it.copy(theme = value) }
+        }
+        Choice("Warna aksen", Accent.entries.map { it to it.label }, settings.accent) { value ->
+            Prefs.update { it.copy(accent = value) }
         }
     }
     Group("Popup") {

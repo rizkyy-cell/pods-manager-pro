@@ -381,7 +381,7 @@ class PodsService : Service() {
 
     private fun onState(state: PodsState) {
         showNotification(state)
-        val summary = "${state.connected} ${state.deviceName} ${state.summary()}"
+        val summary = "${state.connected} ${state.shownName} ${state.summary()}"
         if (summary == lastSummary) return
         lastSummary = summary
         Snapshot.save(state)
@@ -401,7 +401,7 @@ class PodsService : Service() {
     }.isSuccess
 
     private fun showNotification(state: PodsState) {
-        val text = describe(state)
+        val text = "${state.shownName} ${describe(state)}"
         if (text == lastText) return
         lastText = text
         getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(state))
@@ -420,7 +420,7 @@ class PodsService : Service() {
         )
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
-            .setContentTitle(if (state.connected) state.deviceName ?: "TWS" else "Pods Manager Pro")
+            .setContentTitle(if (state.connected) state.shownName ?: "TWS" else "Pods Manager Pro")
             .setContentText(describe(state))
             .setContentIntent(open)
             .setOngoing(true)

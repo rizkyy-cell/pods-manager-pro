@@ -23,6 +23,7 @@ abstract class BatteryWidget : AppWidgetProvider() {
             val state = PodsRepository.state.value
             draw(context, manager, WideWidget::class.java, state, ::wide)
             draw(context, manager, SmallWidget::class.java, state, ::small)
+            draw(context, manager, StripWidget::class.java, state, ::strip)
         }
 
         private fun draw(
@@ -66,6 +67,19 @@ abstract class BatteryWidget : AppWidgetProvider() {
             return views
         }
 
+        private fun strip(context: Context, state: PodsState): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_strip)
+            fun text(name: String, level: PodLevel) =
+                "$name ${level.percent?.let { "$it%" } ?: "–"}${if (level.charging) " ⚡" else ""}"
+            val single = !state.hasPods && state.single != null
+            val left = if (single) text("TWS", PodLevel(state.single)) else text("L", state.left)
+            views.setTextViewText(R.id.strip_left, left)
+            views.setTextViewText(R.id.strip_right, if (single) "" else text("R", state.right))
+            views.setTextViewText(R.id.strip_case, if (single) "" else text("Case", state.case))
+            views.setOnClickPendingIntent(R.id.widget_root, open(context))
+            return views
+        }
+
         private fun column(views: RemoteViews, level: PodLevel, name: String, value: Int, bar: Int, label: Int) {
             views.setTextViewText(value, level.percent?.let { "$it%" } ?: "–")
             views.setProgressBar(bar, 100, level.percent ?: 0, false)
@@ -73,7 +87,7 @@ abstract class BatteryWidget : AppWidgetProvider() {
         }
 
         private fun title(state: PodsState): String {
-            val name = state.deviceName ?: return "Belum ada TWS"
+            val name = state.shownName ?: return "Belum ada TWS"
             return if (state.connected) name else "$name · terputus"
         }
 
@@ -89,3 +103,5 @@ abstract class BatteryWidget : AppWidgetProvider() {
 class WideWidget : BatteryWidget()
 
 class SmallWidget : BatteryWidget()
+
+class StripWidget : BatteryWidget()

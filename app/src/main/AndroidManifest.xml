@@ -107,6 +107,28 @@
                 android:resource="@xml/widget_small" />
         </receiver>
 
+        <receiver
+            android:name=".system.StripWidget"
+            android:exported="false"
+            android:label="Baterai TWS strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_strip" />
+        </receiver>
+
+        <service
+            android:name=".service.NotificationReader"
+            android:exported="true"
+            android:label="Bacakan notifikasi"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".system.BatteryTile"
             android:exported="true"

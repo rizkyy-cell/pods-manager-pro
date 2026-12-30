@@ -345,4 +345,16 @@ class CoreTest {
         assertTrue(isNight(23) && isNight(7))
         assertFalse(isNight(12))
     }
+
+    @Test
+    fun announcesOnlyChosenAppsWithoutSpam() {
+        val policy = AnnouncePolicy()
+        val chosen = setOf("chat")
+        assertEquals("Notifikasi dari Chat", policy.text(0, "chat", "Chat", false, chosen, false, false))
+        assertNull(policy.text(5_000, "chat", "Chat", false, chosen, false, false))
+        assertNull(policy.text(20_000, "lain", "Lain", false, chosen, false, false))
+        assertNull(policy.text(30_000, "chat", "Chat", false, chosen, false, true))
+        assertNull(policy.text(40_000, "telp", "Telp", true, chosen, false, true))
+        assertEquals("Panggilan masuk", policy.text(50_000, "telp", "Telp", true, chosen, true, true))
+    }
 }

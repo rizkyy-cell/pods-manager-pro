@@ -6,8 +6,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import io.github.rizkyycell.podsmanager.data.Prefs
 
 @Immutable
 data class Palette(
@@ -53,7 +56,13 @@ val LocalPalette = staticCompositionLocalOf { DarkPalette }
 
 @Composable
 fun PodsTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val palette = if (dark) DarkPalette else LightPalette
+    val settings by Prefs.settings.collectAsState()
+    val accent = settings.accent
+    val palette = if (dark) {
+        DarkPalette.copy(accent = Color(accent.dark))
+    } else {
+        LightPalette.copy(accent = Color(accent.light))
+    }
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = palette.solid,

@@ -57,7 +57,7 @@ fun HomeTab() {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text("Pods Manager Pro", color = palette.muted, fontSize = 14.sp)
             Text(
-                state.deviceName ?: "Belum ada TWS",
+                state.shownName ?: "Belum ada TWS",
                 color = palette.text,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.SemiBold,
