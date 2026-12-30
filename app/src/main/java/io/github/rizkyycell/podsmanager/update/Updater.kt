@@ -57,7 +57,8 @@ object Updater {
 
     fun check(manual: Boolean) {
         val now = System.currentTimeMillis()
-        if (busy || (!manual && now - checkedAt < CHECK_INTERVAL)) return
+        val stuck = manual && current.value is UpdateState.Installing
+        if ((busy && !stuck) || (!manual && now - checkedAt < CHECK_INTERVAL)) return
         checkedAt = now
         if (manual) dismissed.value = null
         current.value = UpdateState.Checking

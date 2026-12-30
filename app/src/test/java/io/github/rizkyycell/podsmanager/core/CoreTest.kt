@@ -219,12 +219,30 @@ class CoreTest {
     }
 
     @Test
-    fun wearFallsBackToCase() {
+    fun wearIgnoresCaseWithoutEarSignal() {
         val wear = WearTracker()
         wear.update(out, out, false)
-        wear.update(cased, out, false)
-        assertEquals(WearChange.REMOVED, wear.update(cased, out, false))
-        assertEquals(WearChange.NONE, wear.update(ear, ear, true))
+        repeat(5) {
+            assertEquals(WearChange.NONE, wear.update(cased, out, false))
+            assertEquals(WearChange.NONE, wear.update(out, out, false))
+        }
+        assertEquals(WearChange.NONE, wear.update(cased, cased, false))
+        assertEquals(WearChange.NONE, wear.update(cased, cased, false))
+    }
+
+    @Test
+    fun conflictingBudsDoNotFlicker() {
+        val tracker = BatteryTracker()
+        val first = tracker.accept(0, reading(0x31, 0x99, 0x6A))
+        assertTrue(first.right.inCase && first.right.charging)
+        for (t in 1_000L..60_000L step 4_000L) {
+            val quiet = tracker.accept(t, reading(0x01, 0x99, 0x4A))
+            assertTrue(quiet.right.charging && quiet.case.charging && quiet.caseTrusted)
+            tracker.accept(t + 2_000, reading(0x31, 0x99, 0x6A))
+        }
+        val later = tracker.accept(120_000, reading(0x01, 0x99, 0x4A))
+        assertFalse(later.right.charging)
+        assertFalse(later.right.inCase)
     }
 
     @Test

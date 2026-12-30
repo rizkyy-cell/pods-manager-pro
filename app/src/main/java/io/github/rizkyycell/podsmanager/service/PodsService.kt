@@ -74,7 +74,7 @@ class PodsService : Service() {
     private var screenOn = true
     private var lastText: String? = null
     private var lastSummary: String? = null
-    private val lastPayloads = HashMap<String, String>()
+    private val loggedAt = HashMap<String, Long>()
     private var ready = false
 
     private val profileListener = object : BluetoothProfile.ServiceListener {
@@ -236,7 +236,7 @@ class PodsService : Service() {
         target = next
         selector.reset()
         tracker.reset()
-        lastPayloads.clear()
+        loggedAt.clear()
         if (next == null) {
             gate.onDisconnected(now)
             automation?.onDisconnected()
@@ -313,9 +313,12 @@ class PodsService : Service() {
 
     private fun logBeacon(address: String, rssi: Int, data: ByteArray, note: String) {
         val hex = data.joinToString("") { "%02X".format(it) }
-        val key = hex.take(LOGGED_BYTES * 2)
-        if (lastPayloads.put(address, key) == key) return
-        if (lastPayloads.size > MAX_ADDRESSES) lastPayloads.clear()
+        val key = address + hex.take(LOGGED_BYTES * 2)
+        val now = SystemClock.elapsedRealtime()
+        val last = loggedAt[key]
+        if (last != null && now - last < LOG_REPEAT) return
+        if (loggedAt.size > MAX_LOGGED) loggedAt.clear()
+        loggedAt[key] = now
         val source = address.takeLast(5).replace(":", "")
         PodsRepository.log(listOf(source, "$rssi", note, hex).filter { it.isNotEmpty() }.joinToString(" "))
     }
@@ -409,7 +412,8 @@ class PodsService : Service() {
         private const val FALLBACK_DELAY = 6_000L
         private const val FAST_PERIOD = 30_000L
         private const val LOGGED_BYTES = 9
-        private const val MAX_ADDRESSES = 40
+        private const val MAX_LOGGED = 60
+        private const val LOG_REPEAT = 60_000L
         private const val NEARBY_RSSI = -65
 
         fun sync(context: Context) {

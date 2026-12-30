@@ -55,41 +55,77 @@ class LevelFilter(private val againstTrend: Long = 60_000L) {
     }
 }
 
+class Hold(private val time: Long = 15_000L) {
+    private var until: Long? = null
+
+    fun reset() {
+        until = null
+    }
+
+    fun apply(now: Long, active: Boolean, cancel: Boolean = false): Boolean {
+        if (cancel) {
+            until = null
+            return active
+        }
+        if (active) {
+            until = now + time
+            return true
+        }
+        return until?.let { now < it } ?: false
+    }
+}
+
 class BatteryTracker {
     private val left = LevelFilter()
     private val right = LevelFilter()
     private val case = LevelFilter(againstTrend = 10_000L)
+    private val leftCased = Hold()
+    private val rightCased = Hold()
+    private val leftCharge = Hold()
+    private val rightCharge = Hold()
+    private val caseTrust = Hold()
     private var caseSeen = false
     private var caseLevel: Int? = null
+    private var caseCharging = false
 
     fun reset() {
         left.reset()
         right.reset()
         case.reset()
+        listOf(leftCased, rightCased, leftCharge, rightCharge, caseTrust).forEach { it.reset() }
         caseSeen = false
         caseLevel = null
+        caseCharging = false
     }
 
-    fun accept(now: Long, reading: PodsReading): PodsReading = reading.copy(
-        left = pod(now, left, reading.left),
-        right = pod(now, right, reading.right),
-        case = case(now, reading),
-    )
-
-    private fun pod(now: Long, filter: LevelFilter, raw: PodLevel): PodLevel {
-        val percent = filter.accept(now, raw.percent, rising = raw.charging || raw.inCase)
-        val guess = !raw.charging && raw.inCase && percent != null && percent < 100
-        return raw.copy(percent = percent, charging = raw.charging || guess, estimated = guess)
+    fun accept(now: Long, reading: PodsReading): PodsReading {
+        val trusted = caseTrust.apply(now, reading.caseTrusted)
+        return reading.copy(
+            left = pod(now, left, leftCased, leftCharge, reading.left),
+            right = pod(now, right, rightCased, rightCharge, reading.right),
+            case = case(now, reading, trusted),
+            caseTrusted = trusted,
+        )
     }
 
-    private fun case(now: Long, reading: PodsReading): PodLevel {
+    private fun pod(now: Long, filter: LevelFilter, cased: Hold, charge: Hold, raw: PodLevel): PodLevel {
+        val inCase = cased.apply(now, raw.inCase, cancel = raw.inEar)
+        val real = charge.apply(now, raw.charging, cancel = raw.inEar)
+        val percent = filter.accept(now, raw.percent, rising = real || inCase)
+        val guess = !real && inCase && percent != null && percent < 100
+        return raw.copy(percent = percent, charging = real || guess, inCase = inCase, estimated = guess)
+    }
+
+    private fun case(now: Long, reading: PodsReading, trusted: Boolean): PodLevel {
         val raw = reading.case
         if (reading.caseTrusted) {
             if (!caseSeen) case.reset()
             caseSeen = true
             caseLevel = case.accept(now, raw.percent, raw.charging) ?: caseLevel
+            caseCharging = raw.charging
             return PodLevel(caseLevel, raw.charging)
         }
+        if (trusted) return PodLevel(caseLevel, caseCharging)
         if (!caseSeen) caseLevel = case.accept(now, raw.percent, raw.charging) ?: caseLevel
         return PodLevel(caseLevel)
     }

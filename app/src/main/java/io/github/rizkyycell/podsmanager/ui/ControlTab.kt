@@ -54,19 +54,17 @@ fun ControlTab() {
 private fun AutomaticGroup(settings: Settings) {
     val state by PodsRepository.state.collectAsStateWithLifecycle()
     Group("Musik otomatis") {
-        val detail = if (state.earSeen) {
-            "Saat satu earbud dilepas dari telinga"
-        } else {
-            "Saat earbud dimasukkan ke case"
+        if (!state.earSeen) {
+            Note("Jeda otomatis belum aktif: TWS belum pernah mengirim tanda dipakai atau dilepas. Aktif sendiri kalau tandanya terbaca.")
+            return@Group
         }
-        SwitchRow("Jeda musik", detail, settings.autoPause) { value ->
+        SwitchRow("Jeda musik", "Saat satu earbud dilepas dari telinga", settings.autoPause) { value ->
             Prefs.update { it.copy(autoPause = value) }
         }
         if (settings.autoPause) {
             SwitchRow("Lanjutkan musik", "Saat earbud dipakai lagi", settings.autoResume) { value ->
                 Prefs.update { it.copy(autoResume = value) }
             }
-            if (!state.earSeen) Note("TWS ini belum mengirim status dipakai, jadi patokannya case.")
         }
     }
 }
@@ -202,7 +200,7 @@ private fun NoiseGroup(settings: Settings) {
             !settings.directLink -> "Sambungan langsung ke TWS, belum tentu didukung"
             link.phase == LinkPhase.CONNECTED -> "Tersambung"
             link.phase == LinkPhase.CONNECTING -> "Menyambungkan"
-            link.phase == LinkPhase.FAILED -> link.message ?: "Gagal"
+            link.phase == LinkPhase.FAILED -> "TWS ini tidak menjawab, fitur ANC tidak tersedia"
             else -> "Menunggu TWS tersambung"
         }
         SwitchRow("Kontrol langsung", detail, settings.directLink) { value ->

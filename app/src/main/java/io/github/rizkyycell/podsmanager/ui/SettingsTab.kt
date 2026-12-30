@@ -107,8 +107,7 @@ fun SettingsTab() {
     }
     ShortcutGroup(settings)
     Group("Versi dan update") {
-        val busy = update is UpdateState.Checking ||
-            update is UpdateState.Downloading || update is UpdateState.Installing
+        val busy = update is UpdateState.Checking || update is UpdateState.Downloading
         ActionRow("Versi ${BuildConfig.VERSION_NAME}", updateText(update), "Cek update", enabled = !busy) {
             Updater.check(manual = true)
         }

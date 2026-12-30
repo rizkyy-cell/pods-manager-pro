@@ -3,23 +3,20 @@ package io.github.rizkyycell.podsmanager.core
 enum class WearChange { NONE, REMOVED, RETURNED }
 
 class WearTracker {
-    private var usesEar: Boolean? = null
     private var stable: Int? = null
     private var candidate: Int? = null
 
     fun reset() {
-        usesEar = null
         stable = null
         candidate = null
     }
 
     fun update(left: PodLevel, right: PodLevel, earSeen: Boolean, confirmed: Boolean = false): WearChange {
-        val pods = listOf(left, right)
-        val worn = if (earSeen) pods.count { it.inEar } else pods.count { !it.inCase }
-        if (usesEar != earSeen) {
+        if (!earSeen) {
             reset()
-            usesEar = earSeen
+            return WearChange.NONE
         }
+        val worn = listOf(left, right).count { it.inEar }
         val before = stable
         if (before == null) {
             stable = worn

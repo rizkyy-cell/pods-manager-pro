@@ -68,7 +68,7 @@ class Automation(private val context: Context) {
 
     private fun handleLevels(state: PodsState) {
         val settings = Prefs.settings.value
-        if (!greeted) {
+        if (!greeted && state.hasData) {
             greeted = true
             if (settings.announceConnect) announcer.say(spoken(state))
         }
