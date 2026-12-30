@@ -17,18 +17,25 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 **Baterai**
 - Kiri, kanan, dan case, dengan angka yang tidak loncat-loncat
 - Status mengisi daya, dipakai, dan di dalam case
-- Peringatan baterai lemah, bisa dibacakan
+- Peringatan baterai lemah dan penuh, bisa dibacakan
+- Riwayat 24 jam, 7 hari, 30 hari, dan perkiraan sisa waktu
 - Widget layar utama dan tombol Control Center
 
 **Popup**
 - Muncul sekali saat TWS tersambung atau case dibuka
 - Latar kaca, warna, foto, GIF, atau video, dengan blur
 - Gaya kartu atau ringkas, di atas, tengah, atau bawah
+- Lama tampil, jarak pemicu, dan getar bisa diatur
 
 **Kontrol**
 - Jeda dan lanjut musik otomatis
 - Kamera bawaan yang memotret saat TWS ditekan
-- Equalizer, kalau HP mengizinkan
+- Equalizer, bass boost, dan surround, kalau HP mengizinkan
+- Batas volume dan buka aplikasi saat TWS tersambung
+- Suara latar, timer tidur, dan jeda saat tertidur
+- Dengar sekitar lewat mikrofon HP
+- Catatan paparan suara
+- Nama aplikasi dan panggilan masuk dibacakan
 - Mode ANC lewat sambungan langsung (uji coba)
 
 **Cari TWS**
@@ -37,7 +44,8 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 - Lokasi HP saat TWS terakhir tersambung
 
 **Lainnya**
-- Tema gelap, terang, atau mengikuti sistem
+- Tema gelap, terang, atau mengikuti sistem, dengan warna aksen
+- Nama TWS bisa diganti di dalam aplikasi
 - Update dicek, diunduh, dan dipasang dari dalam aplikasi
 
 ## Pasang
@@ -62,7 +70,12 @@ TWS tidak terbaca? Buka **Pengaturan → Diagnosa → Salin**, lalu tempel di [I
 
 ## Privasi
 
-Data baterai, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimpan kalau kamu menyalakannya. Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
+Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimpan kalau kamu menyalakannya.
+
+- Mikrofon hanya dipakai saat Dengar sekitar berjalan, dan suaranya tidak direkam.
+- Akses notifikasi hanya untuk menyebut nama aplikasi dan panggilan masuk, isinya tidak dibaca.
+
+Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
 
 ## Build sendiri
 
