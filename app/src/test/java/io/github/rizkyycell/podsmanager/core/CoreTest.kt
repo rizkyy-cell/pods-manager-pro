@@ -175,7 +175,6 @@ class CoreTest {
     fun caseLevelOnlyFollowsPodsInCase() {
         val tracker = BatteryTracker()
         assertEquals(30, tracker.accept(0, reading(0x01, 0x66, 0x43)).case.percent)
-        assertFalse(tracker.accept(500, reading(0x01, 0x66, 0x43)).case.charging)
         assertEquals(100, tracker.accept(1_000, reading(0x51, 0x66, 0x0A)).case.percent)
         for (t in 2_000L..120_000L step 1_000L) {
             assertEquals(100, tracker.accept(t, reading(0x01, 0x66, 0x43)).case.percent)
@@ -260,12 +259,12 @@ class CoreTest {
 
     @Test
     fun equalizerCurveFollowsBands() {
-        val gains = listOf(6, 0, 0, 0, -6)
+        val gains = listOf(6, 6, 0, 0, 0, 0, 0, 0, -6, -6)
         assertEquals(6.0, EqCurve.gainAt(20.0, gains), 0.001)
-        assertEquals(0.0, EqCurve.gainAt(910.0, gains), 0.001)
+        assertEquals(0.0, EqCurve.gainAt(700.0, gains), 0.001)
         assertEquals(-6.0, EqCurve.gainAt(20_000.0, gains), 0.001)
-        assertTrue(EqCurve.gainAt(120.0, gains) in 0.5..5.5)
-        EqPreset.entries.forEach { assertEquals(EqCurve.frequencies.size, it.gains.size) }
+        assertTrue(EqCurve.gainAt(90.0, gains) in 0.5..5.5)
+        (EqCurve.music + EqCurve.headsets).forEach { assertEquals(EqCurve.frequencies.size, it.gains.size) }
     }
 
     private fun packet(hex: String) = hex.split(" ").map { it.toInt(16).toByte() }.toByteArray()
@@ -356,5 +355,62 @@ class CoreTest {
         assertNull(policy.text(30_000, "chat", "Chat", false, chosen, false, true))
         assertNull(policy.text(40_000, "telp", "Telp", true, chosen, false, true))
         assertEquals("Panggilan masuk", policy.text(50_000, "telp", "Telp", true, chosen, true, true))
+    }
+
+    @Test
+    fun caseChargingSurvivesPodsLeaving() {
+        val tracker = BatteryTracker()
+        val inside = tracker.accept(0, reading(0x51, 0x66, 0x4A))
+        assertTrue(inside.case.charging)
+        val outside = tracker.accept(60_000, reading(0x01, 0x66, 0x4A))
+        assertTrue(mergeCase(PodLevel(100), outside, true).charging)
+        val stale = BatteryTracker().accept(0, reading(0x01, 0x66, 0x43))
+        assertEquals(PodLevel(100), mergeCase(PodLevel(100), stale, true))
+        assertEquals(PodLevel(30), mergeCase(PodLevel(), stale, false))
+    }
+
+    @Test
+    fun wrongDropRecoversQuickly() {
+        val tracker = BatteryTracker()
+        tracker.accept(0, reading(0x01, 0x99, 0x03))
+        assertEquals(80, tracker.accept(1_000, reading(0x01, 0x98, 0x03)).right.percent)
+        var last: Int? = null
+        for (t in 2_000L..26_000L step 1_000L) last = tracker.accept(t, reading(0x01, 0x99, 0x03)).right.percent
+        assertEquals(90, last)
+    }
+
+    @Test
+    fun tonesFollowLevel() {
+        assertEquals(BatteryTone.GOOD, batteryTone(30))
+        assertEquals(BatteryTone.WARN, batteryTone(20))
+        assertEquals(BatteryTone.LOW, batteryTone(10))
+    }
+
+    @Test
+    fun effectsCanBeSharedAndMigrated() {
+        val effect = EqEffect("Punyaku", listOf(1, 2, 3, 4, 5, -5, -4, -3, -2, -1))
+        assertEquals(effect, EqCurve.decode(EqCurve.encode(effect)))
+        assertNull(EqCurve.decode("PMP-EQ|x|1,2"))
+        assertNull(EqCurve.decode("halo"))
+        assertEquals(10, EqCurve.migrate(listOf(7, 4, 0, 0, 1)).size)
+        assertEquals(EqCurve.flat, EqCurve.migrate(listOf(1)))
+    }
+
+    @Test
+    fun buttonsKeepDefaultUnlessChanged() {
+        val map = mapOf(PodButton.NEXT to ButtonAction.VOLUME_UP)
+        assertEquals(map, ButtonMap.decode(ButtonMap.encode(map)))
+        assertEquals(ButtonAction.VOLUME_UP, ButtonMap.resolve(ButtonMap.button(87)!!, map))
+        assertEquals(ButtonAction.TOGGLE, ButtonMap.resolve(ButtonMap.button(127)!!, map))
+        assertTrue(ButtonMap.changed(map))
+        assertFalse(ButtonMap.changed(emptyMap()))
+    }
+
+    @Test
+    fun historyCanFollowOneSide() {
+        val samples = listOf(Sample(1, 90, 40, 100), Sample(2, 80, 30, 100))
+        assertEquals(listOf(80), HistoryMath.buckets(samples, 10, 10, 1, HistorySide.LEFT))
+        assertEquals(listOf(100), HistoryMath.buckets(samples, 10, 10, 1, HistorySide.CASE))
+        assertEquals(listOf(30), HistoryMath.buckets(samples, 10, 10, 1))
     }
 }

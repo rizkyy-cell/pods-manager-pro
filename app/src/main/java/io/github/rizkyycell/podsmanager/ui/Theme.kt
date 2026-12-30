@@ -10,6 +10,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import io.github.rizkyycell.podsmanager.core.BatteryTone
+import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.batteryTone
 import io.github.rizkyycell.podsmanager.data.Prefs
 
 @Immutable
@@ -24,7 +27,12 @@ data class Palette(
     val solid: Color,
     val onSolid: Color,
     val accent: Color,
-)
+    val warn: Color,
+    val low: Color,
+    val dark: Boolean,
+) {
+    val divider: Color get() = if (dark) Color(0x24FFFFFF) else Color(0x1F000000)
+}
 
 private val DarkPalette = Palette(
     background = Color(0xFF0B0B0D),
@@ -37,6 +45,9 @@ private val DarkPalette = Palette(
     solid = Color(0xFFF5F5F7),
     onSolid = Color(0xFF111113),
     accent = Color(0xFF8FCBA6),
+    warn = Color(0xFFE0B25C),
+    low = Color(0xFFE57A72),
+    dark = true,
 )
 
 private val LightPalette = Palette(
@@ -50,6 +61,9 @@ private val LightPalette = Palette(
     solid = Color(0xFF111113),
     onSolid = Color(0xFFF5F5F7),
     accent = Color(0xFF2F7D4F),
+    warn = Color(0xFFB07A14),
+    low = Color(0xFFC2433B),
+    dark = false,
 )
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
@@ -57,12 +71,13 @@ val LocalPalette = staticCompositionLocalOf { DarkPalette }
 @Composable
 fun PodsTheme(dark: Boolean, content: @Composable () -> Unit) {
     val settings by Prefs.settings.collectAsState()
-    val accent = settings.accent
-    val palette = if (dark) {
-        DarkPalette.copy(accent = Color(accent.dark))
-    } else {
-        LightPalette.copy(accent = Color(accent.light))
+    val custom = settings.accentCustom
+    val accent = when {
+        custom != 0 -> Color(custom)
+        dark -> Color(settings.accent.dark)
+        else -> Color(settings.accent.light)
     }
+    val palette = (if (dark) DarkPalette else LightPalette).copy(accent = accent)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = palette.solid,
@@ -75,5 +90,16 @@ fun PodsTheme(dark: Boolean, content: @Composable () -> Unit) {
     )
     CompositionLocalProvider(LocalPalette provides palette) {
         MaterialTheme(colorScheme = scheme, content = content)
+    }
+}
+
+@Composable
+fun toneColor(level: PodLevel): Color {
+    val palette = LocalPalette.current
+    if (level.charging) return palette.accent
+    return when (batteryTone(level.percent)) {
+        BatteryTone.GOOD -> palette.accent
+        BatteryTone.WARN -> palette.warn
+        BatteryTone.LOW -> palette.low
     }
 }

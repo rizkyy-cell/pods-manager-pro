@@ -18,4 +18,8 @@ object CrashLog {
     }
 
     fun read(): String? = runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
+
+    fun clear() {
+        runCatching { file.delete() }
+    }
 }

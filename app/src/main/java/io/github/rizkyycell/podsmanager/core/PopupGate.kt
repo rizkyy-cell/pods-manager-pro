@@ -7,9 +7,9 @@ class PopupGate(var cooldown: Long = 30_000L) {
     private var closedAt: Long? = null
     private var everConnected = false
 
-    fun onConnected(now: Long) {
+    fun onConnected(now: Long, show: Boolean = true) {
         val gap = disconnectedAt?.let { now - it }
-        if (!everConnected || (gap != null && gap >= STABLE_GAP)) armed = true
+        if (show && (!everConnected || (gap != null && gap >= STABLE_GAP))) armed = true
         everConnected = true
         disconnectedAt = null
         closedAt = null

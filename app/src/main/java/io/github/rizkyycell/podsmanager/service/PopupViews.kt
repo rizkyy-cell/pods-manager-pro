@@ -22,7 +22,11 @@ class LayeredPanel(context: Context, private val content: View, private val minP
     }
 }
 
-class LoopingVideo(context: Context, private val file: File) : TextureView(context), TextureView.SurfaceTextureListener {
+class LoopingVideo(
+    context: Context,
+    private val file: File,
+    private val onEnd: (() -> Unit)? = null,
+) : TextureView(context), TextureView.SurfaceTextureListener {
     private var player: MediaPlayer? = null
     private var output: Surface? = null
 
@@ -38,13 +42,20 @@ class LoopingVideo(context: Context, private val file: File) : TextureView(conte
         runCatching {
             next.setDataSource(file.path)
             next.setSurface(target)
-            next.isLooping = true
+            next.isLooping = onEnd == null
+            next.setOnCompletionListener { onEnd?.invoke() }
             next.setVolume(0f, 0f)
             next.setOnVideoSizeChangedListener { _, videoWidth, videoHeight -> crop(videoWidth, videoHeight) }
-            next.setOnErrorListener { _, _, _ -> true }
+            next.setOnErrorListener { _, _, _ ->
+                onEnd?.invoke()
+                true
+            }
             next.setOnPreparedListener { it.start() }
             next.prepareAsync()
-        }.onFailure { release() }
+        }.onFailure {
+            release()
+            onEnd?.invoke()
+        }
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {

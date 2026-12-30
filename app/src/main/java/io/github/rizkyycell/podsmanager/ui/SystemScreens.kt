@@ -1,20 +1,10 @@
 package io.github.rizkyycell.podsmanager.ui
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
-import io.github.rizkyycell.podsmanager.data.Access
-
-fun startupPermissions(): Array<String> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Access.bluetoothPermissions + Manifest.permission.POST_NOTIFICATIONS
-    } else {
-        Access.bluetoothPermissions
-    }
 
 fun openAppSettings(context: Context) = open(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
 

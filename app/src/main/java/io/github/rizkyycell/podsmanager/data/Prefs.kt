@@ -2,7 +2,7 @@ package io.github.rizkyycell.podsmanager.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import io.github.rizkyycell.podsmanager.core.EqPreset
+import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.core.NoiseKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +46,38 @@ enum class Accent(val label: String, val dark: Long, val light: Long) {
     ROSE("Mawar", 0xFFE0A9B4, 0xFF9B3F55),
 }
 
+enum class ArtColor(val label: String) {
+    WHITE("Putih"),
+    BLACK("Hitam"),
+}
+
+enum class PopupMotion(val label: String) {
+    SLIDE("Geser"),
+    BOUNCE("Pantul"),
+    ZOOM("Zoom"),
+    FADE("Pudar"),
+}
+
+enum class PopupSound(val label: String) {
+    NONE("Mati"),
+    DROP("Tetes"),
+    CHIME("Denting"),
+    SOFT("Lembut"),
+}
+
+enum class StatusIcon(val label: String) {
+    BUDS("Earbud"),
+    CASE("Case"),
+    HEADSET("Headset"),
+    PERCENT("Persen"),
+}
+
+enum class NoticeStyle(val label: String) {
+    NORMAL("Biasa"),
+    SHORT("Ringkas"),
+    PICTURE("Bergambar"),
+}
+
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val monitor: Boolean = true,
@@ -57,7 +89,6 @@ data class Settings(
     val popupLandscape: Boolean = false,
     val popupVibrate: Boolean = false,
     val popupRange: PopupRange = PopupRange.FAR,
-    val statusPercent: Boolean = false,
     val fullAlert: Boolean = false,
     val noiseKind: NoiseKind = NoiseKind.BROWN,
     val noiseVolume: Int = 40,
@@ -92,8 +123,37 @@ data class Settings(
     val savePlace: Boolean = false,
     val directLink: Boolean = false,
     val equalizer: Boolean = false,
-    val eqPreset: EqPreset = EqPreset.BASS,
-    val eqBands: List<Int> = EqPreset.FLAT.gains,
+    val onboarded: Boolean = false,
+    val popupTheme: String = "Kaca",
+    val savedThemes: String = "",
+    val art: ArtColor = ArtColor.WHITE,
+    val popupSpin: Boolean = false,
+    val popupIntro: Boolean = true,
+    val popupMotion: PopupMotion = PopupMotion.SLIDE,
+    val popupSound: PopupSound = PopupSound.NONE,
+    val popupText: Int = 100,
+    val popupConnect: Boolean = true,
+    val popupLocked: Boolean = false,
+    val introVideo: Boolean = false,
+    val swapSides: Boolean = false,
+    val accentCustom: Int = 0,
+    val statusIcon: StatusIcon = StatusIcon.BUDS,
+    val noticeStyle: NoticeStyle = NoticeStyle.NORMAL,
+    val connectNotice: Boolean = false,
+    val notCharging: Boolean = false,
+    val connectText: String = "",
+    val announceContent: Boolean = false,
+    val sleepNight: Boolean = true,
+    val loudMinutes: Int = 60,
+    val treble: Int = 0,
+    val loudness: Int = 0,
+    val eqName: String = "Bass",
+    val myEffects: String = "",
+    val buttonsOn: Boolean = false,
+    val buttonMap: String = "",
+    val hideRecents: Boolean = false,
+    val eqBands: List<Int> = EqCurve.music[1].gains,
+    val stickers: Set<String> = emptySet(),
 )
 
 object Prefs {
@@ -115,7 +175,6 @@ object Prefs {
             popupLandscape = store.getBoolean("popupLandscape", base.popupLandscape),
             popupVibrate = store.getBoolean("popupVibrate", base.popupVibrate),
             popupRange = choice("popupRange", base.popupRange),
-            statusPercent = store.getBoolean("statusPercent", base.statusPercent),
             fullAlert = store.getBoolean("fullAlert", base.fullAlert),
             noiseKind = choice("noiseKind", base.noiseKind),
             noiseVolume = store.getInt("noiseVolume", base.noiseVolume),
@@ -150,12 +209,41 @@ object Prefs {
             savePlace = store.getBoolean("savePlace", base.savePlace),
             directLink = store.getBoolean("directLink", base.directLink),
             equalizer = store.getBoolean("equalizer", base.equalizer),
-            eqPreset = choice("eqPreset", base.eqPreset),
+            onboarded = store.getBoolean("onboarded", base.onboarded),
+            popupTheme = store.getString("popupTheme", null) ?: base.popupTheme,
+            savedThemes = store.getString("savedThemes", null) ?: base.savedThemes,
+            art = choice("art", base.art),
+            popupSpin = store.getBoolean("popupSpin", base.popupSpin),
+            popupIntro = store.getBoolean("popupIntro", base.popupIntro),
+            popupMotion = choice("popupMotion", base.popupMotion),
+            popupSound = choice("popupSound", base.popupSound),
+            popupText = store.getInt("popupText", base.popupText),
+            popupConnect = store.getBoolean("popupConnect", base.popupConnect),
+            popupLocked = store.getBoolean("popupLocked", base.popupLocked),
+            introVideo = store.getBoolean("introVideo", base.introVideo),
+            swapSides = store.getBoolean("swapSides", base.swapSides),
+            accentCustom = store.getInt("accentCustom", base.accentCustom),
+            statusIcon = choice("statusIcon", base.statusIcon),
+            noticeStyle = choice("noticeStyle", base.noticeStyle),
+            connectNotice = store.getBoolean("connectNotice", base.connectNotice),
+            notCharging = store.getBoolean("notCharging", base.notCharging),
+            connectText = store.getString("connectText", null) ?: base.connectText,
+            announceContent = store.getBoolean("announceContent", base.announceContent),
+            sleepNight = store.getBoolean("sleepNight", base.sleepNight),
+            loudMinutes = store.getInt("loudMinutes", base.loudMinutes),
+            treble = store.getInt("treble", base.treble),
+            loudness = store.getInt("loudness", base.loudness),
+            eqName = store.getString("eqName", null) ?: base.eqName,
+            myEffects = store.getString("myEffects", null) ?: base.myEffects,
+            buttonsOn = store.getBoolean("buttonsOn", base.buttonsOn),
+            buttonMap = store.getString("buttonMap", null) ?: base.buttonMap,
+            hideRecents = store.getBoolean("hideRecents", base.hideRecents),
             eqBands = store.getString("eqBands", null)
                 ?.split(",")
                 ?.mapNotNull { it.toIntOrNull() }
-                ?.takeIf { it.size == base.eqBands.size }
+                ?.let { EqCurve.migrate(it) }
                 ?: base.eqBands,
+            stickers = store.getStringSet("stickers", null)?.toSet().orEmpty(),
         )
     }
 
@@ -163,6 +251,36 @@ object Prefs {
         val next = change(state.value)
         state.value = next
         store.edit()
+            .putBoolean("onboarded", next.onboarded)
+            .putString("popupTheme", next.popupTheme)
+            .putString("savedThemes", next.savedThemes)
+            .putString("art", next.art.name)
+            .putBoolean("popupSpin", next.popupSpin)
+            .putBoolean("popupIntro", next.popupIntro)
+            .putString("popupMotion", next.popupMotion.name)
+            .putString("popupSound", next.popupSound.name)
+            .putInt("popupText", next.popupText)
+            .putBoolean("popupConnect", next.popupConnect)
+            .putBoolean("popupLocked", next.popupLocked)
+            .putBoolean("introVideo", next.introVideo)
+            .putBoolean("swapSides", next.swapSides)
+            .putInt("accentCustom", next.accentCustom)
+            .putString("statusIcon", next.statusIcon.name)
+            .putString("noticeStyle", next.noticeStyle.name)
+            .putBoolean("connectNotice", next.connectNotice)
+            .putBoolean("notCharging", next.notCharging)
+            .putString("connectText", next.connectText)
+            .putBoolean("announceContent", next.announceContent)
+            .putBoolean("sleepNight", next.sleepNight)
+            .putInt("loudMinutes", next.loudMinutes)
+            .putInt("treble", next.treble)
+            .putInt("loudness", next.loudness)
+            .putString("eqName", next.eqName)
+            .putString("myEffects", next.myEffects)
+            .putBoolean("buttonsOn", next.buttonsOn)
+            .putString("buttonMap", next.buttonMap)
+            .putBoolean("hideRecents", next.hideRecents)
+            .putStringSet("stickers", next.stickers)
             .putString("theme", next.theme.name)
             .putBoolean("monitor", next.monitor)
             .putBoolean("popup", next.popup)
@@ -173,7 +291,6 @@ object Prefs {
             .putBoolean("popupLandscape", next.popupLandscape)
             .putBoolean("popupVibrate", next.popupVibrate)
             .putString("popupRange", next.popupRange.name)
-            .putBoolean("statusPercent", next.statusPercent)
             .putBoolean("fullAlert", next.fullAlert)
             .putString("noiseKind", next.noiseKind.name)
             .putInt("noiseVolume", next.noiseVolume)
@@ -208,7 +325,6 @@ object Prefs {
             .putBoolean("savePlace", next.savePlace)
             .putBoolean("directLink", next.directLink)
             .putBoolean("equalizer", next.equalizer)
-            .putString("eqPreset", next.eqPreset.name)
             .putString("eqBands", next.eqBands.joinToString(","))
             .apply()
     }

@@ -5,4 +5,9 @@
     <style name="Theme.PodsManager" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/icon_background</item>
     </style>
+    <style name="Theme.PodsManager.Clear" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
 </resources>

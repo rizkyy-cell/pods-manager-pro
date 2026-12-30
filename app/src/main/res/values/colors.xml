@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="widget_background">#F5F6F6F8</color>
-    <color name="widget_text">#111113</color>
-    <color name="widget_muted">#606068</color>
-    <color name="widget_track">#24000000</color>
-</resources>

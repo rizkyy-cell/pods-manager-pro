@@ -79,10 +79,10 @@ class ListeningMonitor(private val context: Context, private val handler: Handle
         val loud = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max >= LOUD_PERCENT
         Exposure.minute(loud)
         loudMinutes = if (loud) loudMinutes + 1 else 0
-        if (settings.loudAlert && loudMinutes == LOUD_LIMIT) warn()
+        if (settings.loudAlert && loudMinutes == settings.loudMinutes) warn()
         if (settings.sleepPause &&
             !context.getSystemService(PowerManager::class.java).isInteractive &&
-            isNight(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) &&
+            (!settings.sleepNight || isNight(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) &&
             stillness.asleep(SystemClock.elapsedRealtime(), settings.sleepMinutes * 60_000L)
         ) {
             audio.pauseMedia()
@@ -100,7 +100,7 @@ class ListeningMonitor(private val context: Context, private val handler: Handle
             NOTIFICATION,
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_buds)
-                .setContentTitle("Volume tinggi sudah 60 menit")
+                .setContentTitle("Volume tinggi sudah ${Prefs.settings.value.loudMinutes} menit")
                 .setContentText("Kecilkan volume atau istirahatkan telinga")
                 .setAutoCancel(true)
                 .build(),
@@ -110,8 +110,7 @@ class ListeningMonitor(private val context: Context, private val handler: Handle
     private companion object {
         const val PERIOD = 60_000L
         const val LOUD_PERCENT = 70
-        const val LOUD_LIMIT = 60
-        const val CHANNEL = "loud"
+                const val CHANNEL = "loud"
         const val NOTIFICATION = 4
     }
 }

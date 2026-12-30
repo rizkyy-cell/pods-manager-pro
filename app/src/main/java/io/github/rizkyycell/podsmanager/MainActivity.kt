@@ -1,20 +1,22 @@
 package io.github.rizkyycell.podsmanager
 
+import android.app.ActivityManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
-import io.github.rizkyycell.podsmanager.data.ThemeMode
 import io.github.rizkyycell.podsmanager.service.PodsService
 import io.github.rizkyycell.podsmanager.ui.AppScreen
-import io.github.rizkyycell.podsmanager.ui.PodsTheme
+import io.github.rizkyycell.podsmanager.ui.AppTheme
+import io.github.rizkyycell.podsmanager.ui.Welcome
 import io.github.rizkyycell.podsmanager.update.Updater
 
 class MainActivity : ComponentActivity() {
@@ -23,25 +25,24 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by Prefs.settings.collectAsStateWithLifecycle()
-            val dark = when (settings.theme) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.DARK -> true
-                ThemeMode.LIGHT -> false
+            LaunchedEffect(settings.hideRecents) { hideRecents(settings.hideRecents) }
+            AppTheme {
+                Crossfade(settings.onboarded, animationSpec = tween(500), label = "awal") { ready ->
+                    if (ready) AppScreen() else Welcome { Prefs.update { it.copy(onboarded = true) } }
+                }
             }
-            DisposableEffect(dark) {
-                val clear = android.graphics.Color.TRANSPARENT
-                val style = SystemBarStyle.auto(clear, clear) { dark }
-                enableEdgeToEdge(style, style)
-                onDispose { }
-            }
-            PodsTheme(dark) { AppScreen() }
         }
+    }
+
+    private fun hideRecents(hidden: Boolean) {
+        getSystemService(ActivityManager::class.java).appTasks.forEach { it.setExcludeFromRecents(hidden) }
     }
 
     override fun onStart() {
         super.onStart()
         PodsRepository.uiVisible.value = true
         PodsService.sync(this)
+        MediaHub.start(this)
         Updater.check(manual = false)
     }
 

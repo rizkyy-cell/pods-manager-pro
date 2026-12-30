@@ -2,6 +2,7 @@ package io.github.rizkyycell.podsmanager.data
 
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import io.github.rizkyycell.podsmanager.core.PodsReading
+import io.github.rizkyycell.podsmanager.core.mergeCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +37,7 @@ data class PodsState(
     fun summary(): String = when {
         hasPods -> listOf("Kiri" to left, "Kanan" to right, "Case" to case)
             .filter { it.second.percent != null }
-            .joinToString(" · ") { (name, level) -> "$name ${level.percent}%" + if (level.charging) " (mengisi)" else "" }
+            .joinToString(" · ") { (name, level) -> "$name ${level.percent}%" + if (level.charging) " ⚡" else "" }
         single != null -> "Baterai $single%"
         else -> "Belum ada data baterai"
     }
@@ -53,7 +54,6 @@ object PodsRepository {
     val state: StateFlow<PodsState> = current.asStateFlow()
     val log: StateFlow<List<String>> = lines.asStateFlow()
     val uiVisible = MutableStateFlow(false)
-    val exclusiveAudio = MutableStateFlow(false)
 
     fun connected(address: String, name: String) = current.update {
         if (it.deviceAddress == address) it.copy(connected = true, deviceName = name)
@@ -66,12 +66,11 @@ object PodsRepository {
 
     fun reading(value: PodsReading, rssi: Int? = null) = current.update {
         val now = System.currentTimeMillis()
-        val keepOldCase = !value.caseTrusted && it.caseSeenAt != null
         it.copy(
             model = value.model ?: it.model,
             left = value.left,
             right = value.right,
-            case = if (keepOldCase || value.case.percent == null) it.case.copy(charging = false) else value.case,
+            case = mergeCase(it.case, value, it.caseSeenAt != null),
             updatedAt = now,
             caseSeenAt = if (value.caseTrusted && value.case.percent != null) now else it.caseSeenAt,
             earSeen = it.earSeen || value.left.inEar || value.right.inEar,
@@ -93,6 +92,10 @@ object PodsRepository {
 
     fun single(percent: Int) = current.update {
         it.copy(single = percent, updatedAt = if (it.hasPods) it.updatedAt else System.currentTimeMillis())
+    }
+
+    fun clearLog() {
+        lines.value = emptyList()
     }
 
     fun log(message: String) {

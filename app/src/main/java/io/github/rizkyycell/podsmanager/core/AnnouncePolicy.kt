@@ -11,6 +11,7 @@ class AnnouncePolicy(private val gap: Long = 10_000L) {
         chosen: Set<String>,
         calls: Boolean,
         ongoing: Boolean,
+        content: String? = null,
     ): String? {
         val key = if (isCall) "call" else app
         if (isCall) {
@@ -21,6 +22,12 @@ class AnnouncePolicy(private val gap: Long = 10_000L) {
         val last = spoken[key]
         if (last != null && now - last < gap) return null
         spoken[key] = now
-        return if (isCall) "Panggilan masuk" else "Notifikasi dari $label"
+        if (isCall) return "Panggilan masuk"
+        val detail = content?.trim()?.take(MAX_CONTENT).orEmpty()
+        return if (detail.isEmpty()) "Notifikasi dari $label" else "$label. $detail"
+    }
+
+    private companion object {
+        const val MAX_CONTENT = 200
     }
 }

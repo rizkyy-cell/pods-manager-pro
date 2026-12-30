@@ -15,11 +15,13 @@ import android.service.quicksettings.TileService
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.MainActivity
-import io.github.rizkyycell.podsmanager.camera.CameraActivity
+import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.NoiseMode
 import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.service.AmbientPlayer
 import io.github.rizkyycell.podsmanager.service.DirectLink
 import io.github.rizkyycell.podsmanager.service.LinkPhase
+import io.github.rizkyycell.podsmanager.service.PodsService
 
 abstract class PodsTile : TileService() {
     protected fun show(label: String, detail: String, active: Boolean) {
@@ -59,22 +61,54 @@ class BatteryTile : PodsTile() {
     override fun onClick() = open(MainActivity::class.java)
 }
 
-object Pin {
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun tile(context: Context, type: Class<out TileService>, label: String, @DrawableRes icon: Int) {
-        context.getSystemService(StatusBarManager::class.java).requestAddTileService(
-            ComponentName(context, type),
-            label,
-            Icon.createWithResource(context, icon),
-            context.mainExecutor,
-        ) { }
+class PopupTile : PodsTile() {
+    override fun onStartListening() {
+        val state = PodsRepository.state.value
+        show("Popup TWS", if (state.connected) "Tampilkan" else "Terputus", false)
+    }
+
+    override fun onClick() {
+        if (PodsRepository.state.value.hasData) PodsService.popup(this) else open(MainActivity::class.java)
     }
 }
 
-class CameraTile : PodsTile() {
-    override fun onStartListening() = show("Kamera TWS", "Jepret lewat TWS", false)
+class AmbientTile : PodsTile() {
+    override fun onStartListening() = render()
 
-    override fun onClick() = open(CameraActivity::class.java)
+    override fun onClick() {
+        AmbientPlayer.toggle(this)
+        render()
+    }
+
+    private fun render() {
+        val kind = AmbientPlayer.playing.value
+        show("Suara latar", kind?.label ?: "Mati", kind != null)
+    }
+}
+
+enum class TileKind(val type: Class<out TileService>, val label: String, @DrawableRes val icon: Int) {
+    BATTERY(BatteryTile::class.java, "Baterai TWS", R.drawable.ic_buds),
+    POPUP(PopupTile::class.java, "Popup TWS", R.drawable.ic_popup),
+    AMBIENT(AmbientTile::class.java, "Suara latar", R.drawable.ic_sound),
+}
+
+object Pin {
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    fun tiles(context: Context, kinds: List<TileKind> = TileKind.entries, onDone: () -> Unit) {
+        val kind = kinds.firstOrNull()
+        if (kind == null) {
+            onDone()
+            return
+        }
+        runCatching {
+            context.getSystemService(StatusBarManager::class.java).requestAddTileService(
+                ComponentName(context, kind.type),
+                kind.label,
+                Icon.createWithResource(context, kind.icon),
+                context.mainExecutor,
+            ) { tiles(context, kinds.drop(1), onDone) }
+        }.onFailure { onDone() }
+    }
 }
 
 class NoiseTile : PodsTile() {

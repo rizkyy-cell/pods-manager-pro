@@ -10,7 +10,6 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
@@ -18,6 +17,7 @@ import io.github.rizkyycell.podsmanager.core.FullChargeGate
 import io.github.rizkyycell.podsmanager.core.LowBatteryGate
 import io.github.rizkyycell.podsmanager.core.WearChange
 import io.github.rizkyycell.podsmanager.core.WearTracker
+import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -31,6 +31,8 @@ class Automation(private val context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private var pausedAt: Long? = null
     private var greeted = true
+    private var chargeSeen = false
+    private val idleSince = HashMap<String, Long>()
 
     fun onConnected() {
         wear.reset()
@@ -77,17 +79,17 @@ class Automation(private val context: Context) {
     private fun handleWear(state: PodsState, confirmed: Boolean) {
         val change = wear.update(state.left, state.right, state.earSeen, confirmed)
         val settings = Prefs.settings.value
-        if (change == WearChange.NONE || PodsRepository.exclusiveAudio.value) return
+        if (change == WearChange.NONE) return
         val now = SystemClock.elapsedRealtime()
         if (change == WearChange.REMOVED && settings.autoPause && audio.isMusicActive) {
-            press(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            MediaHub.pause(audio)
             pausedAt = now
             PodsRepository.log("jeda otomatis")
         } else if (change == WearChange.RETURNED) {
             val since = pausedAt ?: return
             pausedAt = null
             if (settings.autoResume && now - since < RESUME_WINDOW && !audio.isMusicActive) {
-                press(KeyEvent.KEYCODE_MEDIA_PLAY)
+                MediaHub.play(audio)
                 PodsRepository.log("lanjut otomatis")
             }
         }
@@ -95,9 +97,13 @@ class Automation(private val context: Context) {
 
     private fun handleLevels(state: PodsState) {
         val settings = Prefs.settings.value
+        watchCharging(state, settings.notCharging)
         if (!greeted && state.hasData) {
             greeted = true
-            if (settings.announceConnect) announcer.say(spoken(state))
+            if (settings.announceConnect) announcer.say(greeting(settings.connectText, state))
+            if (settings.connectNotice) {
+                notice(CONNECT_ID, "${state.shownName ?: "TWS"} tersambung", state.summary())
+            }
         }
         val done = listOf("Earbud kiri" to state.left, "Earbud kanan" to state.right, "Case" to state.case)
             .filter { (name, level) -> full.check(name, level) }
@@ -113,10 +119,27 @@ class Automation(private val context: Context) {
         if (settings.announceLow) announcer.say("Baterai lemah. " + text.replace("%", " persen"))
     }
 
-    private fun spoken(state: PodsState): String =
-        listOf("Kiri" to state.left, "kanan" to state.right, "case" to state.case)
-            .filter { it.second.percent != null }
-            .joinToString(", ", prefix = "Baterai. ") { (name, level) -> "$name ${level.percent} persen" }
+    fun speakBattery() = announcer.say(Companion.spoken(PodsRepository.state.value))
+
+    private fun watchCharging(state: PodsState, enabled: Boolean) {
+        val pods = listOf("Earbud kiri" to state.left, "Earbud kanan" to state.right)
+        if (pods.any { it.second.charging && !it.second.estimated }) chargeSeen = true
+        if (!enabled || !chargeSeen) return
+        val now = SystemClock.elapsedRealtime()
+        pods.forEach { (name, level) ->
+            val percent = level.percent
+            val idle = level.inCase && level.estimated && percent != null && percent < 90
+            if (!idle) {
+                idleSince.remove(name)
+                return@forEach
+            }
+            val since = idleSince.getOrPut(name) { now }
+            if (since > 0 && now - since > IDLE_LIMIT) {
+                idleSince[name] = 0L
+                notice(IDLE_ID, "Earbud tidak mengisi", "$name $percent% di dalam case, cek posisinya")
+            }
+        }
+    }
 
     @SuppressLint("MissingPermission")
     private fun notice(id: Int, title: String, text: String) {
@@ -139,16 +162,24 @@ class Automation(private val context: Context) {
         manager.notify(id, notification)
     }
 
-    private fun press(code: Int) {
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
-        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-    }
+    companion object {
+        private const val CHANNEL_ID = "low_battery"
+        private const val NOTIFICATION_ID = 2
+        private const val FULL_ID = 3
+        private const val CONNECT_ID = 5
+        private const val IDLE_ID = 6
+        private const val IDLE_LIMIT = 4 * 60_000L
+        private const val ROUTE_DELAY = 2_000L
+        private const val RESUME_WINDOW = 10 * 60_000L
 
-    private companion object {
-        const val CHANNEL_ID = "low_battery"
-        const val NOTIFICATION_ID = 2
-        const val FULL_ID = 3
-        const val ROUTE_DELAY = 2_000L
-        const val RESUME_WINDOW = 10 * 60_000L
+        fun spoken(state: PodsState): String {
+            val levels = listOf("Kiri" to state.left, "kanan" to state.right, "case" to state.case)
+                .filter { it.second.percent != null }
+            if (levels.isEmpty()) return state.single?.let { "Baterai $it persen" } ?: "Baterai belum terbaca"
+            return levels.joinToString(", ", prefix = "Baterai. ") { (name, level) -> "$name ${level.percent} persen" }
+        }
+
+        fun greeting(text: String, state: PodsState): String =
+            if (text.isBlank()) spoken(state) else text.trim() + ". " + spoken(state)
     }
 }

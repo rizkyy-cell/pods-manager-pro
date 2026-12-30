@@ -9,6 +9,7 @@ import android.media.AudioTrack
 import io.github.rizkyycell.podsmanager.core.NoiseGenerator
 import io.github.rizkyycell.podsmanager.core.NoiseKind
 import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.data.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +51,15 @@ object AmbientPlayer {
         val id = session
         current.value = kind
         thread(name = "ambient") { run(id, kind, attributes) }
+    }
+
+    fun toggle(context: Context) {
+        if (current.value != null) {
+            stop()
+            return
+        }
+        val settings = Prefs.settings.value
+        start(context, settings.noiseKind, settings.noiseVolume, settings.noiseMix)
     }
 
     fun stop() {

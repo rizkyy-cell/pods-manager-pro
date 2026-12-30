@@ -2,7 +2,7 @@ package io.github.rizkyycell.podsmanager.core
 
 import kotlin.math.abs
 
-class LevelFilter(private val againstTrend: Long = 60_000L) {
+class LevelFilter(private val againstTrend: Long = 20_000L) {
     private var value: Int? = null
     private var pendingUp: Boolean? = null
     private var pendingSince = 0L
@@ -24,7 +24,8 @@ class LevelFilter(private val againstTrend: Long = 60_000L) {
         lastAt = now
         if (current == null || gap > STALE) return set(raw)
         if (raw == current) {
-            pendingUp = null
+            pendingCount--
+            if (pendingCount <= 0) pendingUp = null
             return current
         }
         val up = raw > current
@@ -84,6 +85,7 @@ class BatteryTracker {
     private val leftCharge = Hold()
     private val rightCharge = Hold()
     private val caseTrust = Hold()
+    private val casePower = Hold()
     private var caseSeen = false
     private var caseLevel: Int? = null
     private var caseCharging = false
@@ -92,7 +94,7 @@ class BatteryTracker {
         left.reset()
         right.reset()
         case.reset()
-        listOf(leftCased, rightCased, leftCharge, rightCharge, caseTrust).forEach { it.reset() }
+        listOf(leftCased, rightCased, leftCharge, rightCharge, caseTrust, casePower).forEach { it.reset() }
         caseSeen = false
         caseLevel = null
         caseCharging = false
@@ -127,6 +129,22 @@ class BatteryTracker {
         }
         if (trusted) return PodLevel(caseLevel, caseCharging)
         if (!caseSeen) caseLevel = case.accept(now, raw.percent, raw.charging) ?: caseLevel
-        return PodLevel(caseLevel)
+        return PodLevel(caseLevel, casePower.apply(now, raw.charging && raw.percent == caseLevel))
     }
+}
+
+fun mergeCase(known: PodLevel, reading: PodsReading, seenBefore: Boolean): PodLevel {
+    val fresh = reading.case
+    if (fresh.percent == null) return known.copy(charging = false)
+    if (reading.caseTrusted) return fresh
+    if (seenBefore) return known.copy(charging = fresh.charging && fresh.percent == known.percent)
+    return fresh.copy(charging = false)
+}
+
+enum class BatteryTone { GOOD, WARN, LOW }
+
+fun batteryTone(percent: Int?): BatteryTone = when {
+    percent == null || percent > 20 -> BatteryTone.GOOD
+    percent > 10 -> BatteryTone.WARN
+    else -> BatteryTone.LOW
 }

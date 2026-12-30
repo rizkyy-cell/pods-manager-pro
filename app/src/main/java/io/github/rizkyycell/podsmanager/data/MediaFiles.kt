@@ -17,6 +17,10 @@ enum class MediaSlot(val fileName: String) {
     IMAGE("popup_image"),
     VIDEO("popup_video"),
     PODS("pods_photo"),
+    STICKER_LEFT("sticker_left"),
+    STICKER_RIGHT("sticker_right"),
+    STICKER_CASE("sticker_case"),
+    INTRO("popup_intro"),
 }
 
 object MediaFiles {
@@ -43,11 +47,35 @@ object MediaFiles {
                     }
                 }
             }
-            val valid = if (slot == MediaSlot.VIDEO) isVideo(temp) else decode(temp, 64) != null
+            val valid = if (slot == MediaSlot.VIDEO || slot == MediaSlot.INTRO) isVideo(temp) else decode(temp, 64) != null
             if (!valid) throw IOException("Format file tidak didukung")
             val target = file(context, slot)
             target.delete()
             if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true)
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun themeFile(context: Context, theme: String, slot: MediaSlot) = File(context.filesDir, "theme_${theme}_${slot.fileName}")
+
+    fun copy(from: File, to: File) {
+        if (from.length() > 0) from.copyTo(to, overwrite = true) else to.delete()
+    }
+
+    fun cacheSize(context: Context): Long = context.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    fun clearCache(context: Context) {
+        context.cacheDir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+    }
+
+    fun importTo(context: Context, uri: Uri, target: File) {
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("File tidak bisa dibuka")
+        val temp = File(context.cacheDir, "${target.name}.tmp")
+        try {
+            input.use { source -> temp.outputStream().use { source.copyTo(it) } }
+            val image = bitmap(temp, 900) ?: throw IOException("Format file tidak didukung")
+            target.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally {
             temp.delete()
         }

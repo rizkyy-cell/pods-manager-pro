@@ -1,6 +1,7 @@
 package io.github.rizkyycell.podsmanager.service
 
 import android.annotation.SuppressLint
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,6 +25,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -39,6 +41,7 @@ import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.BatteryTracker
 import io.github.rizkyycell.podsmanager.core.BeaconSelector
+import io.github.rizkyycell.podsmanager.core.ButtonAction
 import io.github.rizkyycell.podsmanager.core.PodsReading
 import io.github.rizkyycell.podsmanager.core.PopupGate
 import io.github.rizkyycell.podsmanager.core.ProximityParser
@@ -46,11 +49,18 @@ import io.github.rizkyycell.podsmanager.core.Sample
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.HistoryStore
 import io.github.rizkyycell.podsmanager.data.LastPlace
+import io.github.rizkyycell.podsmanager.data.MediaHub
+import io.github.rizkyycell.podsmanager.data.NoticeStyle
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Snapshot
+import io.github.rizkyycell.podsmanager.data.StatusIcon
+import io.github.rizkyycell.podsmanager.data.ThemeMode
+import io.github.rizkyycell.podsmanager.data.WidgetLook
+import io.github.rizkyycell.podsmanager.data.WidgetStyle
 import io.github.rizkyycell.podsmanager.system.BatteryWidget
+import io.github.rizkyycell.podsmanager.system.WidgetPainter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -76,12 +86,15 @@ class PodsService : Service() {
     private var adapter: BluetoothAdapter? = null
     private var scanner: PodsScanner? = null
     private var popup: PopupWindow? = null
+    private var buttons: ButtonRemap? = null
+    private var phonePercent = -1
     private var a2dp: BluetoothProfile? = null
     private var headset: BluetoothProfile? = null
     private var target: BluetoothDevice? = null
     private var connectedAt = 0L
     private var screenOn = true
     private var lastText: String? = null
+    private var lastMusic: Triple<String?, Boolean?, Boolean>? = null
     private var lastSummary: String? = null
     private val loggedAt = HashMap<String, Long>()
     private var ready = false
@@ -119,6 +132,14 @@ class PodsService : Service() {
                     intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR),
                 )
                 ACTION_BATTERY -> onHeadsetBattery(intent)
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 2 +
+                        if (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0) 1 else 0
+                    if (level != phonePercent) {
+                        phonePercent = level
+                        BatteryWidget.refresh(this@PodsService)
+                    }
+                }
                 else -> {
                     refreshConnection()
                     handler.removeCallbacks(refreshTask)
@@ -139,6 +160,8 @@ class PodsService : Service() {
         ready = true
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         popup = PopupWindow(this)
+        buttons = ButtonRemap(this, ::onButton)
+        MediaHub.start(this)
         automation = Automation(this)
         listening = ListeningMonitor(this, handler)
         adapter = getSystemService(BluetoothManager::class.java)?.adapter
@@ -153,6 +176,7 @@ class PodsService : Service() {
                 refreshConnection()
                 effects.apply(it, target != null)
                 listening?.update(target != null)
+                updateButtons()
                 lastText = null
                 showNotification(PodsRepository.state.value)
                 if (it.directLink != linkWanted) {
@@ -161,6 +185,17 @@ class PodsService : Service() {
                 }
             }
         }
+        scope.launch {
+            MediaHub.now.collect {
+                updateButtons()
+                val shown = Triple(it?.title, it?.playing, it?.cover != null)
+                if (shown != lastMusic) {
+                    lastMusic = shown
+                    BatteryWidget.refresh(this@PodsService)
+                }
+            }
+        }
+        scope.launch { ButtonRemap.testing.collect { updateButtons() } }
         scope.launch { DirectLink.retries.drop(1).collect { updateLink() } }
     }
 
@@ -185,6 +220,7 @@ class PodsService : Service() {
             runCatching { unregisterReceiver(receiver) }
             scanner?.setMode(null)
             popup?.hide()
+            buttons?.close()
             automation?.close()
             effects.release()
             listening?.close()
@@ -209,6 +245,7 @@ class PodsService : Service() {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(ACTION_BATTERY)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
@@ -272,7 +309,7 @@ class PodsService : Service() {
             popup?.hide()
         } else {
             connectedAt = now
-            gate.onConnected(now)
+            gate.onConnected(now, Prefs.settings.value.popupConnect)
             automation?.onConnected()
             val name = Access.displayName(next)
             PodsRepository.connected(next.address, name)
@@ -285,6 +322,7 @@ class PodsService : Service() {
         }
         effects.apply(Prefs.settings.value, next != null)
         listening?.update(next != null)
+        updateButtons()
         if (next == null) LiveListen.stop()
         updateLink()
         updateScan()
@@ -306,7 +344,7 @@ class PodsService : Service() {
     private fun onBeacon(address: String, rssi: Int, data: ByteArray) {
         if (target == null) return
         val now = SystemClock.elapsedRealtime()
-        val reading = ProximityParser.parse(data)
+        val reading = ProximityParser.parse(data)?.let { if (Prefs.settings.value.swapSides) it.copy(left = it.right, right = it.left) else it }
         if (reading == null) {
             logBeacon(address, rssi, data, "tak dikenal")
             return
@@ -331,6 +369,23 @@ class PodsService : Service() {
         PodsRepository.reading(reading)
         automation?.onReading(PodsRepository.state.value, confirmed = true)
         tryPopup()
+    }
+
+    private fun updateButtons() {
+        buttons?.update(Prefs.settings.value, target != null, MediaHub.now.value?.playing == true)
+    }
+
+    private fun onButton(action: ButtonAction) {
+        when (action) {
+            ButtonAction.BATTERY -> automation?.speakBattery()
+            ButtonAction.POPUP -> if (Access.overlay(this)) popup?.show(PodsRepository.state.value, Prefs.settings.value)
+            ButtonAction.AMBIENT -> AmbientPlayer.toggle(this)
+            ButtonAction.FIND_PHONE -> Chime.ringPhone(this)
+            ButtonAction.ASSISTANT -> runCatching {
+                startActivity(Intent(Intent.ACTION_VOICE_COMMAND).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            else -> Unit
+        }
     }
 
     private fun updateLink() {
@@ -376,7 +431,15 @@ class PodsService : Service() {
         if (!gate.tryShow(SystemClock.elapsedRealtime())) return
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val allowed = settings.popup && screenOn && (settings.popupLandscape || !landscape)
-        if (allowed && Access.overlay(this)) popup?.show(state, settings)
+        if (!allowed || !Access.overlay(this)) return
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        if (!locked) {
+            popup?.show(state, settings)
+        } else if (settings.popupLocked) {
+            val intent = Intent(this, LockPopupActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            runCatching { startActivity(intent) }
+        }
     }
 
     private fun onState(state: PodsState) {
@@ -427,12 +490,30 @@ class PodsService : Service() {
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
         val percent = state.headline
-        if (Prefs.settings.value.statusPercent && state.connected && percent != null) {
-            builder.setSmallIcon(numberIcon(percent))
+        val settings = Prefs.settings.value
+        when (settings.statusIcon) {
+            StatusIcon.BUDS -> Unit
+            StatusIcon.CASE -> builder.setSmallIcon(R.drawable.ic_case)
+            StatusIcon.HEADSET -> builder.setSmallIcon(R.drawable.ic_headset)
+            StatusIcon.PERCENT -> if (state.connected && percent != null) builder.setSmallIcon(numberIcon(percent))
+        }
+        if (state.connected && state.hasData) {
+            when (settings.noticeStyle) {
+                NoticeStyle.NORMAL -> Unit
+                NoticeStyle.SHORT -> builder.setContentTitle(state.summary()).setContentText(null)
+                NoticeStyle.PICTURE -> builder.setStyle(
+                    NotificationCompat.BigPictureStyle().bigPicture(noticePicture(state)).setSummaryText(state.summary()),
+                )
+            }
         }
         if (state.connected && state.hasData) builder.addAction(0, "Popup", command(ACTION_POPUP, 1))
         builder.addAction(0, "Berhenti", command(ACTION_STOP, 2))
         return builder.build()
+    }
+
+    private fun noticePicture(state: PodsState): Bitmap {
+        val look = WidgetLook(WidgetStyle.PICTURE, theme = ThemeMode.DARK)
+        return WidgetPainter(this, look, state, null).paint(360, 160, 2.2f)
     }
 
     private fun command(action: String, code: Int): PendingIntent = PendingIntent.getService(
@@ -476,6 +557,12 @@ class PodsService : Service() {
         private const val MAX_LOGGED = 60
         private const val LOG_REPEAT = 60_000L
         private const val NEARBY_RSSI = -65
+
+        fun popup(context: Context) {
+            if (!Prefs.settings.value.monitor || !Access.bluetooth(context)) return
+            val intent = Intent(context, PodsService::class.java).setAction(ACTION_POPUP)
+            runCatching { ContextCompat.startForegroundService(context, intent) }
+        }
 
         fun sync(context: Context) {
             val intent = Intent(context, PodsService::class.java)

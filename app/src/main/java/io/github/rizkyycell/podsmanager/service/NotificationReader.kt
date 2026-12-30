@@ -7,6 +7,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import io.github.rizkyycell.podsmanager.core.AnnouncePolicy
 import io.github.rizkyycell.podsmanager.data.Apps
+import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 
@@ -29,9 +30,19 @@ class NotificationReader : NotificationListenerService() {
             chosen = if (settings.announceApps) settings.announcePackages else emptySet(),
             calls = settings.announceCalls,
             ongoing = posted.isOngoing,
+            content = if (settings.announceContent) content(posted.notification) else null,
         ) ?: return
         (announcer ?: Announcer(this).also { announcer = it }).say(text)
     }
+
+    private fun content(notification: Notification): String = listOfNotNull(
+        notification.extras.getCharSequence(Notification.EXTRA_TITLE),
+        notification.extras.getCharSequence(Notification.EXTRA_TEXT),
+    ).joinToString(". ")
+
+    override fun onListenerConnected() = MediaHub.start(this)
+
+    override fun onListenerDisconnected() = MediaHub.stop()
 
     override fun onDestroy() {
         announcer?.close()
