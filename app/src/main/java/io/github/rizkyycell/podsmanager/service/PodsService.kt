@@ -19,6 +19,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -29,6 +34,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.drawable.IconCompat
 import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.BatteryTracker
@@ -36,7 +42,9 @@ import io.github.rizkyycell.podsmanager.core.BeaconSelector
 import io.github.rizkyycell.podsmanager.core.PodsReading
 import io.github.rizkyycell.podsmanager.core.PopupGate
 import io.github.rizkyycell.podsmanager.core.ProximityParser
+import io.github.rizkyycell.podsmanager.core.Sample
 import io.github.rizkyycell.podsmanager.data.Access
+import io.github.rizkyycell.podsmanager.data.HistoryStore
 import io.github.rizkyycell.podsmanager.data.LastPlace
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
@@ -142,6 +150,8 @@ class PodsService : Service() {
                 gate.cooldown = it.popupCooldown * 1_000L
                 refreshConnection()
                 effects.apply(it, target != null)
+                lastText = null
+                showNotification(PodsRepository.state.value)
                 if (it.directLink != linkWanted) {
                     linkWanted = it.directLink
                     updateLink()
@@ -154,6 +164,14 @@ class PodsService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!ready) return START_NOT_STICKY
         enterForeground()
+        when (intent?.action) {
+            ACTION_POPUP -> if (Access.overlay(this)) popup?.show(PodsRepository.state.value, Prefs.settings.value)
+            ACTION_STOP -> {
+                Prefs.update { it.copy(monitor = false) }
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
         return START_STICKY
     }
 
@@ -343,8 +361,10 @@ class PodsService : Service() {
     private fun tryPopup() {
         val state = PodsRepository.state.value
         if (!state.connected || !state.hasData) return
-        if (!gate.tryShow(SystemClock.elapsedRealtime())) return
         val settings = Prefs.settings.value
+        val rssi = state.rssi
+        if (rssi != null && rssi < settings.popupRange.minRssi) return
+        if (!gate.tryShow(SystemClock.elapsedRealtime())) return
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val allowed = settings.popup && screenOn && (settings.popupLandscape || !landscape)
         if (allowed && Access.overlay(this)) popup?.show(state, settings)
@@ -356,6 +376,9 @@ class PodsService : Service() {
         if (summary == lastSummary) return
         lastSummary = summary
         Snapshot.save(state)
+        if (state.connected && state.hasPods) {
+            HistoryStore.add(Sample(System.currentTimeMillis(), state.left.percent, state.right.percent, state.case.percent))
+        }
         BatteryWidget.refresh(this)
     }
 
@@ -386,7 +409,7 @@ class PodsService : Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
             .setContentTitle(if (state.connected) state.deviceName ?: "TWS" else "Pods Manager Pro")
             .setContentText(describe(state))
@@ -394,7 +417,34 @@ class PodsService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
-            .build()
+        val percent = state.headline
+        if (Prefs.settings.value.statusPercent && state.connected && percent != null) {
+            builder.setSmallIcon(numberIcon(percent))
+        }
+        if (state.connected && state.hasData) builder.addAction(0, "Popup", command(ACTION_POPUP, 1))
+        builder.addAction(0, "Berhenti", command(ACTION_STOP, 2))
+        return builder.build()
+    }
+
+    private fun command(action: String, code: Int): PendingIntent = PendingIntent.getService(
+        this,
+        code,
+        Intent(this, PodsService::class.java).setAction(action),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun numberIcon(value: Int): IconCompat {
+        val size = 96
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = if (value == 100) 52f else 72f
+        }
+        val middle = size / 2f - (paint.ascent() + paint.descent()) / 2f
+        Canvas(bitmap).drawText("$value", size / 2f, middle, paint)
+        return IconCompat.createWithBitmap(bitmap)
     }
 
     private fun describe(state: PodsState): String = when {
@@ -406,6 +456,8 @@ class PodsService : Service() {
     companion object {
         private const val CHANNEL_ID = "status"
         private const val NOTIFICATION_ID = 1
+        private const val ACTION_POPUP = "popup"
+        private const val ACTION_STOP = "stop"
         private const val ACTION_BATTERY = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
         private const val EXTRA_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
         private const val SETTLE_DELAY = 800L

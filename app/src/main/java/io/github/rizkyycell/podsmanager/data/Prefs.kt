@@ -32,6 +32,12 @@ enum class PopupBackground(val label: String) {
     VIDEO("Video"),
 }
 
+enum class PopupRange(val label: String, val minRssi: Int) {
+    FAR("Jauh", -100),
+    NORMAL("Sedang", -72),
+    CLOSE("Dekat", -55),
+}
+
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val monitor: Boolean = true,
@@ -41,6 +47,10 @@ data class Settings(
     val popupStyle: PopupStyle = PopupStyle.CARD,
     val popupPosition: PopupPosition = PopupPosition.BOTTOM,
     val popupLandscape: Boolean = false,
+    val popupVibrate: Boolean = false,
+    val popupRange: PopupRange = PopupRange.FAR,
+    val statusPercent: Boolean = false,
+    val fullAlert: Boolean = false,
     val popupBackground: PopupBackground = PopupBackground.GLASS,
     val popupColorStart: Int = 0xFF1C1C20.toInt(),
     val popupColorEnd: Int = 0xFF1C1C20.toInt(),
@@ -79,6 +89,10 @@ object Prefs {
             popupStyle = choice("popupStyle", base.popupStyle),
             popupPosition = choice("popupPosition", base.popupPosition),
             popupLandscape = store.getBoolean("popupLandscape", base.popupLandscape),
+            popupVibrate = store.getBoolean("popupVibrate", base.popupVibrate),
+            popupRange = choice("popupRange", base.popupRange),
+            statusPercent = store.getBoolean("statusPercent", base.statusPercent),
+            fullAlert = store.getBoolean("fullAlert", base.fullAlert),
             popupBackground = choice("popupBackground", base.popupBackground),
             popupColorStart = store.getInt("popupColorStart", base.popupColorStart),
             popupColorEnd = store.getInt("popupColorEnd", base.popupColorEnd),
@@ -117,6 +131,10 @@ object Prefs {
             .putString("popupStyle", next.popupStyle.name)
             .putString("popupPosition", next.popupPosition.name)
             .putBoolean("popupLandscape", next.popupLandscape)
+            .putBoolean("popupVibrate", next.popupVibrate)
+            .putString("popupRange", next.popupRange.name)
+            .putBoolean("statusPercent", next.statusPercent)
+            .putBoolean("fullAlert", next.fullAlert)
             .putString("popupBackground", next.popupBackground.name)
             .putInt("popupColorStart", next.popupColorStart)
             .putInt("popupColorEnd", next.popupColorEnd)

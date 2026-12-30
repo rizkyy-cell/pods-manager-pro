@@ -41,6 +41,7 @@ import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.PopupBackground
 import io.github.rizkyycell.podsmanager.data.PopupPosition
+import io.github.rizkyycell.podsmanager.data.PopupRange
 import io.github.rizkyycell.podsmanager.data.PopupStyle
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
@@ -91,7 +92,7 @@ fun LookTab() {
             Choice("Posisi", PopupPosition.entries.map { it to it.label }, settings.popupPosition) { value ->
                 Prefs.update { it.copy(popupPosition = value) }
             }
-            Choice("Lama tampil", listOf(3, 5, 10).map { it to "$it dtk" }, settings.popupSeconds) { value ->
+            Choice("Lama tampil", listOf(3 to "3 dtk", 5 to "5 dtk", 10 to "10 dtk", 0 to "Tetap"), settings.popupSeconds) { value ->
                 Prefs.update { it.copy(popupSeconds = value) }
             }
             Choice(
@@ -99,6 +100,12 @@ fun LookTab() {
                 listOf(10 to "10 dtk", 30 to "30 dtk", 60 to "1 mnt", 300 to "5 mnt"),
                 settings.popupCooldown,
             ) { value -> Prefs.update { it.copy(popupCooldown = value) } }
+            Choice("Jarak TWS ke HP", PopupRange.entries.map { it to it.label }, settings.popupRange) { value ->
+                Prefs.update { it.copy(popupRange = value) }
+            }
+            SwitchRow("Getar saat popup muncul", null, settings.popupVibrate) { value ->
+                Prefs.update { it.copy(popupVibrate = value) }
+            }
             SwitchRow("Tampil saat layar miring", "Matikan supaya tidak menutupi game", settings.popupLandscape) { value ->
                 Prefs.update { it.copy(popupLandscape = value) }
             }

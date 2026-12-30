@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.FullChargeGate
 import io.github.rizkyycell.podsmanager.core.LowBatteryGate
 import io.github.rizkyycell.podsmanager.core.WearChange
 import io.github.rizkyycell.podsmanager.core.WearTracker
@@ -23,6 +24,7 @@ class Automation(private val context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val wear = WearTracker()
     private val lowBattery = LowBatteryGate()
+    private val full = FullChargeGate()
     private val announcer = Announcer(context)
     private var pausedAt: Long? = null
     private var greeted = true
@@ -72,12 +74,17 @@ class Automation(private val context: Context) {
             greeted = true
             if (settings.announceConnect) announcer.say(spoken(state))
         }
+        val done = listOf("Earbud kiri" to state.left, "Earbud kanan" to state.right, "Case" to state.case)
+            .filter { (name, level) -> full.check(name, level) }
+        if (settings.fullAlert && done.isNotEmpty()) {
+            notice(FULL_ID, "Baterai TWS penuh", done.joinToString(", ") { it.first })
+        }
         if (!settings.lowBattery) return
         val low = listOf("Earbud kiri" to state.left, "Earbud kanan" to state.right, "Case" to state.case)
             .filter { (name, level) -> lowBattery.check(name, level, settings.lowBatteryLevel) }
         if (low.isEmpty()) return
         val text = low.joinToString(", ") { (name, level) -> "$name ${level.percent}%" }
-        warn(text)
+        notice(NOTIFICATION_ID, "Baterai TWS lemah", text)
         if (settings.announceLow) announcer.say("Baterai lemah. " + text.replace("%", " persen"))
     }
 
@@ -87,9 +94,9 @@ class Automation(private val context: Context) {
             .joinToString(", ", prefix = "Baterai. ") { (name, level) -> "$name ${level.percent} persen" }
 
     @SuppressLint("MissingPermission")
-    private fun warn(text: String) {
+    private fun notice(id: Int, title: String, text: String) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(CHANNEL_ID, "Baterai lemah", NotificationManager.IMPORTANCE_HIGH)
+        val channel = NotificationChannel(CHANNEL_ID, "Peringatan baterai", NotificationManager.IMPORTANCE_HIGH)
         manager.createNotificationChannel(channel)
         val open = PendingIntent.getActivity(
             context,
@@ -99,12 +106,12 @@ class Automation(private val context: Context) {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_buds)
-            .setContentTitle("Baterai TWS lemah")
+            .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        manager.notify(NOTIFICATION_ID, notification)
+        manager.notify(id, notification)
     }
 
     private fun press(code: Int) {
@@ -115,6 +122,7 @@ class Automation(private val context: Context) {
     private companion object {
         const val CHANNEL_ID = "low_battery"
         const val NOTIFICATION_ID = 2
+        const val FULL_ID = 3
         const val RESUME_WINDOW = 10 * 60_000L
     }
 }

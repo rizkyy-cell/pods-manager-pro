@@ -83,6 +83,9 @@ private fun BatteryAlertGroup(settings: Settings) {
                 Prefs.update { it.copy(announceLow = value) }
             }
         }
+        SwitchRow("Baterai penuh", "Notifikasi saat pengisian mencapai 100%", settings.fullAlert) { value ->
+            Prefs.update { it.copy(fullAlert = value) }
+        }
         SwitchRow("Bacakan saat tersambung", "Sebut baterai kiri, kanan, dan case", settings.announceConnect) { value ->
             Prefs.update { it.copy(announceConnect = value) }
         }

@@ -72,6 +72,9 @@ fun SettingsTab() {
             Prefs.update { it.copy(monitor = value) }
             PodsService.sync(context)
         }
+        SwitchRow("Persen di ikon notifikasi", "Angka baterai terendah di status bar", settings.statusPercent) { value ->
+            Prefs.update { it.copy(statusPercent = value) }
+        }
         DeviceRow("Otomatis", settings.deviceAddress == null) {
             Prefs.update { it.copy(deviceAddress = null) }
         }

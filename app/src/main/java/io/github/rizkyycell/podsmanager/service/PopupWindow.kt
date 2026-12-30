@@ -12,6 +12,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -85,7 +87,13 @@ class PopupWindow(private val context: Context) {
         panel.translationY = hiddenOffset
         panel.alpha = 0f
         panel.animate().translationY(0f).alpha(1f).setDuration(280).setInterpolator(DecelerateInterpolator()).start()
-        handler.postDelayed({ dismiss() }, settings.popupSeconds * 1_000L)
+        if (settings.popupSeconds > 0) handler.postDelayed({ dismiss() }, settings.popupSeconds * 1_000L)
+        if (settings.popupVibrate) vibrate()
+    }
+
+    private fun vibrate() {
+        val vibrator = context.getSystemService(Vibrator::class.java) ?: return
+        runCatching { vibrator.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE)) }
     }
 
     fun hide() {

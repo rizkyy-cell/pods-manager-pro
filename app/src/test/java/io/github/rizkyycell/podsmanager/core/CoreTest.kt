@@ -303,4 +303,23 @@ class CoreTest {
         assertNull(decoder.accept(intArrayOf(4, 0, 4, 0, 4, 0, 3, 2, 1)))
         assertNull(decoder.accept(intArrayOf(4, 0, 4, 0, 6, 0, 0)))
     }
+
+    @Test
+    fun historyKeepsLowestAndEstimates() {
+        val minute = 60_000L
+        val samples = (0..6).map { Sample(it * 5 * minute, 90 - it * 5, 95 - it * 5, null) }
+        val bars = HistoryMath.buckets(samples, 30 * minute, 30 * minute, 3)
+        assertEquals(listOf(85, 75, 60), bars)
+        assertEquals(60, HistoryMath.minutesLeft(samples, 60))
+        assertNull(HistoryMath.minutesLeft(samples.take(2), 60))
+    }
+
+    @Test
+    fun fullChargeAlertsOnce() {
+        val gate = FullChargeGate()
+        assertFalse(gate.check("L", PodLevel(100, charging = true)))
+        assertFalse(gate.check("L", PodLevel(90, charging = true)))
+        assertTrue(gate.check("L", PodLevel(100)))
+        assertFalse(gate.check("L", PodLevel(100)))
+    }
 }
