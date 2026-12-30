@@ -51,7 +51,7 @@ fun AppScreen() {
     val palette = LocalPalette.current
     var index by rememberSaveable { mutableIntStateOf(0) }
     val tab = Tab.entries[index]
-    val labelSize = with(LocalDensity.current) { 12.dp.toSp() }
+    val labelSize = with(LocalDensity.current) { 11.dp.toSp() }
     Box(
         Modifier
             .fillMaxSize()

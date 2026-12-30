@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -146,6 +147,9 @@ fun Pill(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, 
 @Composable
 fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val palette = LocalPalette.current
+    val labelSize = with(LocalDensity.current) {
+        ((if (options.size > 4) 13.dp else 14.dp) * fontScale.coerceAtMost(1f)).toSp()
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         Row(
@@ -171,7 +175,7 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
                     Text(
                         label,
                         color = if (active) palette.onSolid else palette.muted,
-                        fontSize = 14.sp,
+                        fontSize = labelSize,
                         maxLines = 1,
                         softWrap = false,
                         textAlign = TextAlign.Center,
