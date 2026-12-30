@@ -79,7 +79,7 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     POPUP("Popup", R.drawable.ic_popup),
     SOUND("Suara", R.drawable.ic_sound),
     FIND("Cari", R.drawable.ic_find),
-    SETTINGS("Pengaturan", R.drawable.ic_settings),
+    SETTINGS("Setelan", R.drawable.ic_settings),
 }
 
 enum class Page(val title: String, @DrawableRes val icon: Int) {

@@ -257,7 +257,9 @@ class WidgetPainter(
                 icon(canvas, cell.spot, RectF(left, y - size / 2, left + size, y + size / 2))
                 left += size + u(8)
             }
-            text(canvas, cell.spot.label, left, y + u(5), u(14), ink, false, Paint.Align.LEFT)
+            if (!look.picture || box.width() > u(150)) {
+                text(canvas, cell.spot.label, left, y + u(5), u(14), ink, false, Paint.Align.LEFT)
+            }
             battery(canvas, cell.level, box.right - u(13), y, u(26), u(12))
             if (look.percent) {
                 val value = cell.level.percent?.let { "$it%" } ?: "–"
@@ -311,7 +313,7 @@ class WidgetPainter(
     private fun music(canvas: Canvas, box: RectF, disc: Boolean) {
         val square = box.width() < box.height() * 1.5f
         val controls = if (box.height() > u(80)) u(40) else 0f
-        val side = if (square) box.height() - controls - u(34) else box.height()
+        val side = if (square) box.height() - controls - u(20) else box.height()
         val area = if (square) {
             RectF(box.centerX() - side / 2, box.top, box.centerX() + side / 2, box.top + side)
         } else {
@@ -324,7 +326,10 @@ class WidgetPainter(
         val x = if (square) box.centerX() else left
         val top = if (square) area.bottom + u(15) else box.top + u(18)
         text(canvas, now?.title?.ifEmpty { null } ?: "Tidak ada musik", x, top, u(14), ink, true, align, width)
-        text(canvas, now?.artist?.ifEmpty { null } ?: "Putar lagu dulu", x, top + u(16), u(12), muted, false, align, width)
+        if (!square) {
+            val artist = now?.artist?.ifEmpty { null } ?: "Putar lagu dulu"
+            text(canvas, artist, x, top + u(16), u(12), muted, false, align, width)
+        }
         if (!square && state.headline != null && controls > 0f) {
             text(canvas, "TWS ${state.headline}%", x, top + u(36), u(12), good, true, align, width)
         }

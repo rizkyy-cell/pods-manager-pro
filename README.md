@@ -17,25 +17,29 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 **Baterai**
 - Kiri, kanan, dan case, dengan angka yang tidak loncat-loncat
 - Status mengisi daya, dipakai, dan di dalam case
-- Peringatan baterai lemah dan penuh, bisa dibacakan
-- Riwayat 24 jam, 7 hari, 30 hari, dan perkiraan sisa waktu
-- Widget layar utama dan tombol Control Center
+- Kuning saat hampir habis, merah saat kritis
+- Peringatan lemah, penuh, dan tidak mengisi, bisa dibacakan
+- Riwayat per earbud dan case, dengan perkiraan sisa waktu
 
 **Popup**
 - Muncul sekali saat TWS tersambung atau case dibuka
+- Gambar earbud dan case yang bergerak, putih atau hitam
+- Tema bawaan, tema buatan sendiri, stiker, dan video pembuka
 - Latar kaca, warna, foto, GIF, atau video, dengan blur
-- Gaya kartu atau ringkas, di atas, tengah, atau bawah
-- Lama tampil, jarak pemicu, dan getar bisa diatur
 
-**Kontrol**
-- Jeda dan lanjut musik otomatis
-- Kamera bawaan yang memotret saat TWS ditekan
-- Equalizer, bass boost, dan surround, kalau HP mengizinkan
-- Batas volume dan buka aplikasi saat TWS tersambung
+**Widget**
+- Cincin, bar, gambar, daftar, strip, minimal, musik, dan vinyl
+- Warna, foto, transparansi, dan baterai HP
+- Tombol Control Center untuk baterai, popup, dan suara latar
+
+**Suara dan kontrol**
+- Equalizer 10 band, pustaka efek, simpan, bagikan, dan impor
+- Ganti fungsi tombol TWS saat musik diputar
+- Jeda dan lanjut musik otomatis, kalau TWS mengirim tanda dipakai
 - Suara latar, timer tidur, dan jeda saat tertidur
 - Dengar sekitar lewat mikrofon HP
-- Catatan paparan suara
-- Nama aplikasi dan panggilan masuk dibacakan
+- Catatan paparan suara 7 hari
+- Notifikasi dan panggilan masuk dibacakan
 - Mode ANC lewat sambungan langsung (uji coba)
 
 **Cari TWS**
@@ -66,14 +70,14 @@ Butuh Android 8.0 atau lebih baru.
 
 Angka per earbud datang dari TWS dalam kelipatan 10%.
 
-TWS tidak terbaca? Buka **Pengaturan → Diagnosa → Salin**, lalu tempel di [Issue baru](https://github.com/rizkyy-cell/pods-manager-pro/issues/new).
+TWS tidak terbaca? Buka **Setelan → Diagnosa → Salin**, lalu tempel di [Issue baru](https://github.com/rizkyy-cell/pods-manager-pro/issues/new).
 
 ## Privasi
 
 Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimpan kalau kamu menyalakannya.
 
 - Mikrofon hanya dipakai saat Dengar sekitar berjalan, dan suaranya tidak direkam.
-- Akses notifikasi hanya untuk menyebut nama aplikasi dan panggilan masuk, isinya tidak dibaca.
+- Akses notifikasi dipakai untuk membacakan notifikasi, info lagu, dan tombol TWS. Isi notifikasi hanya dibaca kalau kamu menyalakannya, dan tidak disimpan.
 
 Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
 

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -139,7 +139,7 @@ private fun BatteryCard(state: PodsState) {
     val samples by HistoryStore.samples.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(30.dp)
     val float = rememberInfiniteTransition(label = "apung")
-    val lift by float.animateFloat(
+    val lift = float.animateFloat(
         -3f,
         3f,
         infiniteRepeatable(tween(2_200, easing = LinearEasing), RepeatMode.Reverse),
@@ -157,10 +157,10 @@ private fun BatteryCard(state: PodsState) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (state.hasPods || state.single == null) {
                 BatteryCell("Kiri", state.left, position(state.left, state.earSeen), Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.offset(y = lift.dp))
+                    if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.graphicsLayer { translationY = lift.value * density })
                 }
                 BatteryCell("Kanan", state.right, position(state.right, state.earSeen), Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.offset(y = -lift.dp), mirror = true)
+                    if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.graphicsLayer { translationY = -lift.value * density }, mirror = true)
                 }
                 BatteryCell(caseLabel(state), state.case, casePower(state.case), Modifier.weight(1.3f)) {
                     if (!settings.podsPhoto) OpeningCase(settings.art, state.connected, it)

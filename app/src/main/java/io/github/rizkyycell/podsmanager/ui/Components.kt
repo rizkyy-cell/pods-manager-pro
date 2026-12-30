@@ -77,8 +77,8 @@ fun PageTitle(value: String, @DrawableRes icon: Int, detail: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon, 46)
         Column(Modifier.padding(start = 14.dp)) {
-            Text(value, color = palette.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            if (detail != null) Text(detail, color = palette.muted, fontSize = 13.sp)
+            Text(value, color = palette.text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
+            if (detail != null) Text(detail, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }

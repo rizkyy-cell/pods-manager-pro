@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -157,29 +156,21 @@ private fun ThemeCell(theme: PopupTheme, active: Boolean, modifier: Modifier, on
                 if (theme.spin) SpinningBud(theme.art, size, true) else ArtImage(ArtKind.BUD, theme.art, size, true)
                 ArtImage(ArtKind.CASE, theme.art, Modifier.size(58.dp, 46.dp))
             }
-            if (active) {
-                Text(
-                    "Dipakai",
-                    color = palette.onSolid,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .clip(CircleShape)
-                        .background(palette.solid)
-                        .padding(horizontal = 9.dp, vertical = 3.dp),
-                )
-            }
         }
-        Text(
-            theme.name,
-            color = palette.text,
-            fontSize = 14.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 6.dp, top = 6.dp),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                theme.name,
+                color = palette.text,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (active) Text("Dipakai", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        }
     }
 }
 

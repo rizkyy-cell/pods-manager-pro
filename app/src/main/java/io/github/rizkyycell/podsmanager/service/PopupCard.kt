@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -270,7 +271,7 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
         val value = level.percent?.let { "$it%" } ?: "–"
         val low = tone != tints.good
         addView(
-            label("$name  $value", 14f, if (low) tone else tints.text, true).apply {
+            label("$name $value", 14f, if (low) tone else tints.text, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(6), 0, 0)
                 contentDescription = "$name $value" + if (level.charging) ", mengisi daya" else ""
@@ -300,7 +301,8 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
 
     private fun label(value: String, size: Float, tint: Int, bold: Boolean) = TextView(context).apply {
         text = value
-        textSize = size * settings.popupText / 100f
+        val zoom = resources.configuration.fontScale.coerceIn(0.85f, 1.15f)
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, size * density * zoom * settings.popupText / 100f)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         setTextColor(tint)

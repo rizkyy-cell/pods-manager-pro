@@ -111,6 +111,10 @@ object MediaHub {
             return
         }
         val data = active.metadata
+        if (!playing(active) && data?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrEmpty()) {
+            current.value = null
+            return
+        }
         val cover = data?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: data?.getBitmap(MediaMetadata.METADATA_KEY_ART)
         current.value = NowPlaying(
             app = active.packageName,
