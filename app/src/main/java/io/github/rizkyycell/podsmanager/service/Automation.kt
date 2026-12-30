@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
@@ -26,6 +28,7 @@ class Automation(private val context: Context) {
     private val lowBattery = LowBatteryGate()
     private val full = FullChargeGate()
     private val announcer = Announcer(context)
+    private val handler = Handler(Looper.getMainLooper())
     private var pausedAt: Long? = null
     private var greeted = true
 
@@ -33,9 +36,31 @@ class Automation(private val context: Context) {
         wear.reset()
         pausedAt = null
         greeted = false
+        val settings = Prefs.settings.value
+        limitVolume(settings.connectVolume)
+        settings.connectApp?.let { open(it) }
+    }
+
+    private fun limitVolume(percent: Int) {
+        if (percent <= 0) return
+        handler.postDelayed({
+            runCatching {
+                val target = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) * percent / 100
+                if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) > target) {
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                }
+            }
+        }, ROUTE_DELAY)
+    }
+
+    private fun open(name: String) {
+        val intent = context.packageManager.getLaunchIntentForPackage(name) ?: return
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { PodsRepository.log("aplikasi tidak bisa dibuka: ${it.message}") }
     }
 
     fun onDisconnected() {
+        handler.removeCallbacksAndMessages(null)
         wear.reset()
         pausedAt = null
         greeted = true
@@ -123,6 +148,7 @@ class Automation(private val context: Context) {
         const val CHANNEL_ID = "low_battery"
         const val NOTIFICATION_ID = 2
         const val FULL_ID = 3
+        const val ROUTE_DELAY = 2_000L
         const val RESUME_WINDOW = 10 * 60_000L
     }
 }

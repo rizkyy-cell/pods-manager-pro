@@ -46,8 +46,13 @@ fun ControlTab() {
     FindGroup(settings)
     AutomaticGroup(settings)
     BatteryAlertGroup(settings)
-    NoiseGroup(settings)
+    ConnectGroup(settings)
     EqualizerGroup(settings)
+    AmbientGroup(settings)
+    SleepGroup(settings)
+    LiveListenGroup()
+    ExposureGroup(settings)
+    NoiseGroup(settings)
 }
 
 @Composable
@@ -106,7 +111,13 @@ private fun EqualizerGroup(settings: Settings) {
             Prefs.update { it.copy(equalizer = value) }
         }
         if (settings.equalizer) {
-            Choice("Preset", EqPreset.entries.map { it to it.label }, settings.eqPreset) { value ->
+            SliderRow("Bass boost", settings.bassBoost, 0..100, 10, { if (it == 0) "Mati" else "$it%" }) { value ->
+                Prefs.update { it.copy(bassBoost = value) }
+            }
+            SliderRow("Surround", settings.surround, 0..100, 10, { if (it == 0) "Mati" else "$it%" }) { value ->
+                Prefs.update { it.copy(surround = value) }
+            }
+            Chips("Preset", EqPreset.entries.map { it to it.label }, settings.eqPreset) { value ->
                 Prefs.update { it.copy(eqPreset = value) }
             }
             if (settings.eqPreset == EqPreset.CUSTOM) {

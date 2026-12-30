@@ -322,4 +322,27 @@ class CoreTest {
         assertTrue(gate.check("L", PodLevel(100)))
         assertFalse(gate.check("L", PodLevel(100)))
     }
+
+    @Test
+    fun noiseStaysInRangeAndMakesSound() {
+        NoiseKind.entries.forEach { kind ->
+            val buffer = ShortArray(44_100)
+            NoiseGenerator(kind, 44_100, kotlin.random.Random(1)).fill(buffer)
+            assertTrue(buffer.any { it > 500 })
+            assertTrue(buffer.count { it == Short.MAX_VALUE || it == (-Short.MAX_VALUE).toShort() } < 441)
+        }
+    }
+
+    @Test
+    fun sleepNeedsLongStillness() {
+        val minute = 60_000L
+        val still = Stillness()
+        for (t in 0..20) still.sample(t * minute, 0f, 0f, 9.8f)
+        assertTrue(still.asleep(20 * minute, 20 * minute))
+        still.sample(21 * minute, 2f, 0f, 9.8f)
+        assertFalse(still.asleep(21 * minute, 20 * minute))
+        assertFalse(still.asleep(60 * minute, 20 * minute))
+        assertTrue(isNight(23) && isNight(7))
+        assertFalse(isNight(12))
+    }
 }

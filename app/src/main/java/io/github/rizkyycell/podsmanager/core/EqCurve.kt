@@ -7,6 +7,12 @@ enum class EqPreset(val label: String, val gains: List<Int>) {
     BASS("Bass", listOf(7, 4, 0, 0, 1)),
     VOCAL("Vokal", listOf(-2, 0, 4, 4, 0)),
     TREBLE("Treble", listOf(0, 0, 0, 4, 6)),
+    ROCK("Rock", listOf(4, 2, -1, 2, 4)),
+    POP("Pop", listOf(-1, 2, 4, 2, -1)),
+    JAZZ("Jazz", listOf(3, 2, -1, 1, 3)),
+    CLASSIC("Klasik", listOf(4, 2, -2, 2, 3)),
+    DANCE("Dance", listOf(5, 2, 0, 3, 2)),
+    HIPHOP("Hip hop", listOf(5, 3, 0, 1, 3)),
     CUSTOM("Kustom", listOf(0, 0, 0, 0, 0)),
 }
 

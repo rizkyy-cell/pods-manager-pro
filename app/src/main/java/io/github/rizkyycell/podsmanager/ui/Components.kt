@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -174,6 +176,35 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
                         softWrap = false,
                         textAlign = TextAlign.Center,
                     )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> Chips(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val palette = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+        FlowRow(
+            Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            options.forEach { (value, label) ->
+                val active = value == selected
+                Box(
+                    Modifier
+                        .heightIn(min = 42.dp)
+                        .clip(CircleShape)
+                        .background(if (active) palette.solid else palette.glass)
+                        .selectable(active, role = Role.RadioButton, onClick = { onSelect(value) })
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, color = if (active) palette.onSolid else palette.muted, fontSize = 14.sp)
                 }
             }
         }

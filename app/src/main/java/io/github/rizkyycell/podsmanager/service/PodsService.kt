@@ -72,6 +72,7 @@ class PodsService : Service() {
     private val link = DirectLink(handler, ::onDirectReading)
     private var linkWanted = false
     private var automation: Automation? = null
+    private var listening: ListeningMonitor? = null
     private var adapter: BluetoothAdapter? = null
     private var scanner: PodsScanner? = null
     private var popup: PopupWindow? = null
@@ -139,6 +140,7 @@ class PodsService : Service() {
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         popup = PopupWindow(this)
         automation = Automation(this)
+        listening = ListeningMonitor(this, handler)
         adapter = getSystemService(BluetoothManager::class.java)?.adapter
         adapter?.let { scanner = PodsScanner(it, handler, ::onBeacon) }
         registerEvents()
@@ -150,6 +152,7 @@ class PodsService : Service() {
                 gate.cooldown = it.popupCooldown * 1_000L
                 refreshConnection()
                 effects.apply(it, target != null)
+                listening?.update(target != null)
                 lastText = null
                 showNotification(PodsRepository.state.value)
                 if (it.directLink != linkWanted) {
@@ -184,6 +187,10 @@ class PodsService : Service() {
             popup?.hide()
             automation?.close()
             effects.release()
+            listening?.close()
+            LiveListen.stop()
+            AmbientPlayer.stop()
+            SleepTimer.cancel()
             link.close()
             FindSound.stop()
             closeProfiles()
@@ -277,6 +284,8 @@ class PodsService : Service() {
             handler.postDelayed(calmTask, FAST_PERIOD)
         }
         effects.apply(Prefs.settings.value, next != null)
+        listening?.update(next != null)
+        if (next == null) LiveListen.stop()
         updateLink()
         updateScan()
     }

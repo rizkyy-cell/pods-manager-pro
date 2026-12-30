@@ -3,6 +3,7 @@ package io.github.rizkyycell.podsmanager.data
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.rizkyycell.podsmanager.core.EqPreset
+import io.github.rizkyycell.podsmanager.core.NoiseKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,16 @@ data class Settings(
     val popupRange: PopupRange = PopupRange.FAR,
     val statusPercent: Boolean = false,
     val fullAlert: Boolean = false,
+    val noiseKind: NoiseKind = NoiseKind.BROWN,
+    val noiseVolume: Int = 40,
+    val noiseMix: Boolean = false,
+    val sleepPause: Boolean = false,
+    val sleepMinutes: Int = 20,
+    val connectVolume: Int = 0,
+    val connectApp: String? = null,
+    val loudAlert: Boolean = false,
+    val bassBoost: Int = 0,
+    val surround: Int = 0,
     val popupBackground: PopupBackground = PopupBackground.GLASS,
     val popupColorStart: Int = 0xFF1C1C20.toInt(),
     val popupColorEnd: Int = 0xFF1C1C20.toInt(),
@@ -93,6 +104,16 @@ object Prefs {
             popupRange = choice("popupRange", base.popupRange),
             statusPercent = store.getBoolean("statusPercent", base.statusPercent),
             fullAlert = store.getBoolean("fullAlert", base.fullAlert),
+            noiseKind = choice("noiseKind", base.noiseKind),
+            noiseVolume = store.getInt("noiseVolume", base.noiseVolume),
+            noiseMix = store.getBoolean("noiseMix", base.noiseMix),
+            sleepPause = store.getBoolean("sleepPause", base.sleepPause),
+            sleepMinutes = store.getInt("sleepMinutes", base.sleepMinutes),
+            connectVolume = store.getInt("connectVolume", base.connectVolume),
+            connectApp = store.getString("connectApp", null),
+            loudAlert = store.getBoolean("loudAlert", base.loudAlert),
+            bassBoost = store.getInt("bassBoost", base.bassBoost),
+            surround = store.getInt("surround", base.surround),
             popupBackground = choice("popupBackground", base.popupBackground),
             popupColorStart = store.getInt("popupColorStart", base.popupColorStart),
             popupColorEnd = store.getInt("popupColorEnd", base.popupColorEnd),
@@ -135,6 +156,16 @@ object Prefs {
             .putString("popupRange", next.popupRange.name)
             .putBoolean("statusPercent", next.statusPercent)
             .putBoolean("fullAlert", next.fullAlert)
+            .putString("noiseKind", next.noiseKind.name)
+            .putInt("noiseVolume", next.noiseVolume)
+            .putBoolean("noiseMix", next.noiseMix)
+            .putBoolean("sleepPause", next.sleepPause)
+            .putInt("sleepMinutes", next.sleepMinutes)
+            .putInt("connectVolume", next.connectVolume)
+            .putString("connectApp", next.connectApp)
+            .putBoolean("loudAlert", next.loudAlert)
+            .putInt("bassBoost", next.bassBoost)
+            .putInt("surround", next.surround)
             .putString("popupBackground", next.popupBackground.name)
             .putInt("popupColorStart", next.popupColorStart)
             .putInt("popupColorEnd", next.popupColorEnd)

@@ -1,6 +1,7 @@
 package io.github.rizkyycell.podsmanager
 
 import android.app.Application
+import io.github.rizkyycell.podsmanager.data.Exposure
 import io.github.rizkyycell.podsmanager.data.HistoryStore
 import io.github.rizkyycell.podsmanager.data.LastPlace
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -13,5 +14,6 @@ class App : Application() {
         Snapshot.init(this)
         LastPlace.init(this)
         HistoryStore.init(this)
+        Exposure.init(this)
     }
 }
