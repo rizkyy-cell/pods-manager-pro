@@ -25,15 +25,19 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 - Muncul saat TWS tersambung dan tiap case dibuka, dengan kalibrasi buka tutup
 - Gambar earbud dan case yang bergerak, putih atau hitam
 - Tema bawaan, tema buatan sendiri, stiker, dan video pembuka
-- Latar kaca, warna, foto, GIF, atau video, dengan blur dan potong foto
+- Latar kaca, warna, foto, GIF, atau video, dengan blur
+- Geser, perbesar, dan pilih bentuk gambar: lebar, kotak, atau potret
+- Cek otomatis kalau popup tidak muncul
 
 **Widget**
 - Cincin, bar, gambar, daftar, strip, minimal, musik, dan vinyl
-- Ukuran, warna teks dan baterai, sudut, foto, transparansi, dan pilihan isi
+- Tema siap pakai, foto, album lagu, warna, sudut, dan transparansi
+- Gambar earbud dan case sendiri, dan gaya yang bisa disimpan
 - Tombol Control Center untuk baterai, popup, dan suara latar
 
 **Suara dan kontrol**
-- Equalizer 10 band, pustaka efek, simpan, bagikan, dan impor
+- Equalizer 10 band, reverb, pustaka efek, simpan, bagikan, dan impor
+- Tes earbud kiri dan kanan
 - Ubah fungsi tombol TWS saat musik diputar
 - Saat tersambung: cegah atau lanjutkan musik, batasi volume, bisukan notifikasi, buka aplikasi
 - Jeda dan lanjut musik otomatis, kalau TWS mengirim tanda dipakai
@@ -46,13 +50,15 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 **Cari TWS**
 - Bunyikan earbud kiri, kanan, atau keduanya
 - Perkiraan jarak dari sinyal Bluetooth
-- Lokasi HP saat TWS terakhir tersambung
+- Lokasi HP saat TWS terakhir tersambung, dengan peta di dalam aplikasi
 - Daftar earbud terdekat
 
 **Lainnya**
 - Tema gelap, terang, atau mengikuti sistem, dengan warna aksen
 - Nama TWS bisa diganti di dalam aplikasi
-- 17 bahasa. Inggris lengkap, bahasa lain untuk menu utama dan sisanya memakai Inggris
+- Tutorial dengan tangan penunjuk, bantuan, dan tips
+- Cadangkan dan pulihkan pengaturan
+- 17 bahasa
 - Update dicek, diunduh, dan dipasang dari dalam aplikasi, bisa otomatis saat HP dicas
 
 ## Pasang
@@ -83,7 +89,7 @@ Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimp
 - Mikrofon hanya dipakai saat Mikrofon HP ke TWS berjalan, dan suaranya tidak direkam.
 - Akses notifikasi dipakai untuk membacakan notifikasi, info lagu, dan tombol TWS. Isi notifikasi hanya dibaca kalau kamu menyalakannya, dan tidak disimpan.
 
-Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
+Internet dipakai untuk mengecek dan mengunduh update dari GitHub. Gambar peta diunduh dari OpenStreetMap hanya saat halaman peta dibuka, jadi server peta menerima area yang kamu lihat.
 
 ## Build sendiri
 
@@ -97,9 +103,15 @@ Butuh JDK 17 dan Android SDK 35.
 
 Teks ada di `app/src/main/assets/lang`. Kunci di sebelah kiri adalah teks Indonesia, nilainya terjemahan. Bagian seperti `{0}` jangan dihapus.
 
+## Dukung
+
+Aplikasi ini gratis. Kalau terbantu, kamu bisa [traktir kopi](https://sociabuzz.com/rizkyy_25/tribe).
+
 ## Terima kasih
 
 Format data TWS dipelajari dari dokumentasi [LibrePods](https://github.com/kavishdevar/librepods) dan komunitas [CAPod](https://github.com/d4rken-org/capod).
+
+Peta: © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 Rekaman suara latar berasal dari [Blanket](https://github.com/rafaelmardojai/blanket). Pembuat dan lisensinya ada di [CREDITS.md](docs/CREDITS.md).
 

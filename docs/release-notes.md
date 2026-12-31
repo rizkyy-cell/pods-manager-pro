@@ -1,23 +1,25 @@
-Perbaikan popup dan baterai, dukungan perangkat lain, dan banyak bahasa.
+Tutorial, animasi, widget lebih lengkap, dan bahasa penuh.
 
 **Diperbaiki**
-- Popup muncul tiap case dibuka dan tetap tampil saat case ditutup. Ada Kalibrasi buka case di tab Popup
-- Pemantauan lebih hemat baterai, dengan pilihan Hemat baterai atau Cepat
-- Posisi halaman tidak kembali ke atas setelah membuka menu
-- Suara latar berhenti saat TWS terputus dan jeda saat ada telepon
-- Kekuatan sinyal tidak macet di angka lama
-- Data lama diberi tanda di Beranda
-- Panduan mengikuti merek HP
+- Lihat sambutan lagi bisa ditutup dan kembali ke Setelan
+- Editor widget dan tema popup punya tombol X, dan panah kembali ke daftar
+- Popup punya tombol X
+- Unduhan update bisa dibatalkan
 
 **Baru**
-- Headphone, headset Bluetooth, dan headset kabel
-- Menu Saat tersambung: cegah atau lanjutkan musik, batasi volume, bisukan notifikasi, buka aplikasi
-- 17 bahasa
-- 12 rekaman suara latar: hujan, badai, petir, ombak, sungai, angin, kebun, kota, kafe, api unggun, kereta
-- Widget: pilih ukuran, isi, warna teks, warna baterai, dan sudut
-- Potong foto untuk popup dan widget
-- Daftar earbud terdekat
-- Update otomatis saat HP dicas, bawaannya mati
+- Tutorial singkat dengan tangan penunjuk
+- Atur posisi gambar di popup dan widget: geser, perbesar, penuh atau utuh
+- Bentuk popup: lebar, kotak, atau potret, dan posisi judul
+- Widget: tema siap pakai, latar album lagu, gambar earbud sendiri, dan gaya tersimpan
+- Cek popup: mencari penyebab popup tidak muncul dan memperbaikinya
+- Tes earbud kiri dan kanan
+- Cadangkan dan pulihkan pengaturan
+- Peta di dalam aplikasi
+- Reverb, untuk pemutar yang mendukung
+- Pertanyaan umum dan tips
+- Traktir kopi
 
 **Berubah**
-- Judul menu dibuat lebih jelas. Diagnosa menjadi Laporan masalah
+- Animasi di semua halaman, ganti tema berubah perlahan
+- Aplikasi lebih ringan, dan pengaturan yang jarang dipakai pindah ke Lanjutan
+- Terjemahan 17 bahasa lengkap
