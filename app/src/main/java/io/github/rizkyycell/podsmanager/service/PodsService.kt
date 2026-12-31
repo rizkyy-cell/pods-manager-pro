@@ -28,6 +28,7 @@ import android.graphics.Typeface
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.media.audiofx.AudioEffect
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -168,6 +169,10 @@ class PodsService : Service() {
                     intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR),
                 )
                 ACTION_BATTERY -> onHeadsetBattery(intent)
+                AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION ->
+                    effects.openSession(intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0), Prefs.settings.value, busy)
+                AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION ->
+                    effects.closeSession(intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0))
                 Intent.ACTION_BATTERY_CHANGED -> {
                     plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
                     if (plugged && !busy) Updater.auto(this@PodsService)
@@ -266,7 +271,8 @@ class PodsService : Service() {
             popup?.hide()
             buttons?.close()
             automation?.close()
-            effects.release()
+            effects.close()
+            EarTest.stop()
             listening?.close()
             LiveListen.stop()
             AmbientPlayer.stop()
@@ -289,6 +295,8 @@ class PodsService : Service() {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(ACTION_BATTERY)
+            addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+            addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
             addAction(Intent.ACTION_BATTERY_CHANGED)
         }
         ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)

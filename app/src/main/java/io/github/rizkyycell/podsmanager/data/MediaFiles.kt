@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.util.LruCache
 import io.github.rizkyycell.podsmanager.core.tr
 import java.io.File
 import java.io.IOException
@@ -22,10 +23,38 @@ enum class MediaSlot(val fileName: String) {
     STICKER_RIGHT("sticker_right"),
     STICKER_CASE("sticker_case"),
     INTRO("popup_intro"),
+    WIDGET_LEFT("widgetart_left"),
+    WIDGET_RIGHT("widgetart_right"),
+    WIDGET_CASE("widgetart_case"),
 }
 
 object MediaFiles {
+    private const val CACHE_KB = 12 * 1024
     private const val MAX_BYTES = 60L * 1024 * 1024
+
+    private val memory = object : LruCache<String, Bitmap>(CACHE_KB) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount / 1024
+    }
+
+    fun cached(file: File, maxSide: Int): Bitmap? {
+        val key = "${file.path}:${file.lastModified()}:$maxSide"
+        memory.get(key)?.let { return it }
+        return bitmap(file, maxSide)?.also { memory.put(key, it) }
+    }
+
+    fun still(context: Context, slot: MediaSlot): Bitmap? {
+        val file = file(context, slot)
+        if (slot != MediaSlot.VIDEO) return bitmap(file, 1_200)
+        val reader = MediaMetadataRetriever()
+        return try {
+            reader.setDataSource(file.path)
+            reader.getFrameAtTime(0)
+        } catch (_: RuntimeException) {
+            null
+        } finally {
+            runCatching { reader.release() }
+        }
+    }
 
     fun file(context: Context, slot: MediaSlot): File = File(context.filesDir, slot.fileName)
 
@@ -61,7 +90,8 @@ object MediaFiles {
     fun store(context: Context, image: Bitmap, target: File) {
         val temp = File(context.cacheDir, "${target.name}.tmp")
         try {
-            temp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val format = if (image.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+            temp.outputStream().use { image.compress(format, 92, it) }
             target.delete()
             if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true)
         } finally {

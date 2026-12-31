@@ -19,10 +19,12 @@ import androidx.core.graphics.ColorUtils
 import io.github.rizkyycell.podsmanager.art.Art
 import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.art.BatteryPaint
+import io.github.rizkyycell.podsmanager.core.ImagePlace
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.ArtColor
 import io.github.rizkyycell.podsmanager.data.MediaFiles
+import io.github.rizkyycell.podsmanager.data.MediaSlot
 import io.github.rizkyycell.podsmanager.data.NowPlaying
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -76,7 +78,7 @@ class WidgetPainter(
     }
 
     private fun isDark(): Boolean = when {
-        look.photo != null -> true
+        look.photo != null || look.album -> true
         look.colored ->
             ColorUtils.calculateLuminance(ColorUtils.blendARGB(look.start, look.end, 0.5f) or 0xFF000000.toInt()) < 0.4
         look.theme == ThemeMode.DARK -> true
@@ -108,12 +110,32 @@ class WidgetPainter(
         paint.reset()
         paint.isAntiAlias = true
         paint.isFilterBitmap = true
-        val photo = look.photo?.let { MediaFiles.bitmap(File(context.filesDir, it), 900) }
+        val photo = if (look.album) now?.cover else look.photo?.let { MediaFiles.cached(File(context.filesDir, it), 1_000) }
         when {
             photo != null -> {
-                paint.shader = cover(photo, box)
+                paint.color = Color.rgb(20, 20, 23)
                 paint.alpha = alpha
                 canvas.drawRoundRect(box, radius, radius, paint)
+                val place = if (look.album) ImagePlace() else ImagePlace.decode(look.place)
+                val frame = place.frame(photo.width, photo.height, box.width(), box.height())
+                paint.shader = BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                    setLocalMatrix(
+                        Matrix().apply {
+                            setScale(frame.width / photo.width, frame.height / photo.height)
+                            postTranslate(box.left + frame.left, box.top + frame.top)
+                        },
+                    )
+                }
+                paint.alpha = alpha
+                canvas.save()
+                canvas.clipRect(
+                    box.left + frame.left,
+                    box.top + frame.top,
+                    box.left + frame.left + frame.width,
+                    box.top + frame.top + frame.height,
+                )
+                canvas.drawRoundRect(box, radius, radius, paint)
+                canvas.restore()
                 paint.shader = null
                 paint.color = Color.argb(alpha * 90 / 255, 0, 0, 0)
             }
@@ -377,7 +399,26 @@ class WidgetPainter(
         paint.style = Paint.Style.FILL
     }
 
+    private fun own(canvas: Canvas, spot: Spot, box: RectF): Boolean {
+        if (!look.own) return false
+        val slot = when (spot) {
+            Spot.LEFT -> MediaSlot.WIDGET_LEFT
+            Spot.RIGHT -> MediaSlot.WIDGET_RIGHT
+            Spot.CASE, Spot.SINGLE -> MediaSlot.WIDGET_CASE
+            Spot.PHONE -> return false
+        }
+        val file = MediaFiles.file(context, slot)
+        val image = (if (file.length() > 0) MediaFiles.cached(file, 360) else null) ?: return false
+        val frame = ImagePlace(fit = true).frame(image.width, image.height, box.width(), box.height())
+        val left = box.left + frame.left
+        val top = box.top + frame.top
+        paint.alpha = 255
+        canvas.drawBitmap(image, null, RectF(left, top, left + frame.width, top + frame.height), paint)
+        return true
+    }
+
     private fun icon(canvas: Canvas, spot: Spot, box: RectF) {
+        if (own(canvas, spot, box)) return
         when (spot) {
             Spot.LEFT, Spot.RIGHT -> Art.draw(canvas, Art.sheet(context, ArtKind.BUD, art), ArtKind.BUD, 0, spot == Spot.RIGHT, box)
             Spot.CASE -> Art.draw(canvas, Art.sheet(context, ArtKind.CASE, art), ArtKind.CASE, 0, false, box)

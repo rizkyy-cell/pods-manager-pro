@@ -71,6 +71,7 @@ fun FindTab() {
     SignalCard()
     Group(null) {
         LinkRow("Earbud terdekat", "Lihat perangkat di sekitar dan baterainya", R.drawable.ic_find) { navigator.open(Page.NEARBY) }
+        LinkRow("Tes earbud", "Pastikan kiri dan kanan berbunyi", R.drawable.ic_buds) { navigator.open(Page.TEST) }
     }
     SoundGroup()
     PlaceGroup()
@@ -142,6 +143,7 @@ private fun SoundGroup() {
 @Composable
 private fun PlaceGroup() {
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     val settings by Prefs.settings.collectAsStateWithLifecycle()
     val state by PodsRepository.state.collectAsStateWithLifecycle()
     val place by LastPlace.state.collectAsStateWithLifecycle()
@@ -177,7 +179,7 @@ private fun PlaceGroup() {
         }
         place?.let { last ->
             val time = SimpleDateFormat("d MMM, HH.mm", Languages.locale).format(Date(last.time))
-            ActionRow("Terakhir di sini", tr("{0} · akurasi {1} m", time, last.accuracy), "Buka peta") { openMap(context, last) }
+            LinkRow("Lihat di peta", tr("{0} · akurasi {1} m", time, last.accuracy), R.drawable.ic_map) { navigator.open(Page.MAP) }
             ActionRow("Hapus lokasi", "Hanya tersimpan di HP ini", "Hapus") { LastPlace.clear() }
         }
     }
@@ -194,12 +196,4 @@ private fun distance(rssi: Int?): String = when {
     rssi >= -65 -> "Dekat"
     rssi >= -80 -> "Agak jauh"
     else -> "Jauh"
-}
-
-private fun openMap(context: Context, place: Place) {
-    val point = "${place.latitude},${place.longitude}"
-    val map = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$point?q=$point(${Uri.encode(place.name)})"))
-    runCatching { context.startActivity(map) }.onFailure {
-        Toast.makeText(context, tr("Tidak ada aplikasi peta"), Toast.LENGTH_SHORT).show()
-    }
 }

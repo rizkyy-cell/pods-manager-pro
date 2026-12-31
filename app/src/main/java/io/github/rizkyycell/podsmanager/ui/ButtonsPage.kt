@@ -132,6 +132,7 @@ private fun TestGroup() {
 private fun ActionDialog(button: PodButton, selected: ButtonAction, onClose: () -> Unit, onPick: (ButtonAction) -> Unit) {
     val palette = LocalPalette.current
     AlertDialog(
+        modifier = Modifier.popIn(),
         onDismissRequest = onClose,
         title = { Text(tr(button.label)) },
         confirmButton = { TextButton(onClick = onClose) { Text(tr("Tutup")) } },

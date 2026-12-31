@@ -529,4 +529,38 @@ class CoreTest {
         assertEquals(listOf(100), HistoryMath.buckets(samples, 10, 10, 1, HistorySide.CASE))
         assertEquals(listOf(30), HistoryMath.buckets(samples, 10, 10, 1))
     }
+
+    @Test
+    fun imageFillsBoxAndStaysInside() {
+        var place = ImagePlace()
+        val start = place.frame(1000, 500, 300f, 300f)
+        assertEquals(600f, start.width, 0.1f)
+        assertEquals(-150f, start.left, 0.1f)
+        repeat(20) { place = place.moved(80f, 80f, 1f, 1000, 500, 300f, 300f) }
+        assertEquals(0f, place.frame(1000, 500, 300f, 300f).left, 0.1f)
+        place = place.moved(-10_000f, 0f, 2f, 1000, 500, 300f, 300f)
+        val end = place.frame(1000, 500, 300f, 300f)
+        assertEquals(300f, end.left + end.width, 0.1f)
+    }
+
+    @Test
+    fun fittedImageIsWhole() {
+        val frame = ImagePlace(fit = true).frame(1000, 500, 300f, 300f)
+        assertEquals(300f, frame.width, 0.1f)
+        assertEquals(75f, frame.top, 0.1f)
+        assertEquals(ImagePlace(2f, 0.25f, 1f, true), ImagePlace.decode(ImagePlace(2f, 0.25f, 1f, true).encode()))
+        assertEquals(ImagePlace(), ImagePlace.decode("rusak"))
+        assertEquals(1f, ImagePlace.decode("0.1,0.5,0.5,0").zoom, 0f)
+    }
+
+    @Test
+    fun mapTilesCoverScreen() {
+        val monas = Mercator.point(-6.1754, 106.8272)
+        assertEquals(0.79674, monas.x, 0.0001)
+        assertEquals(0.51719, monas.y, 0.0001)
+        val tiles = Mercator.visible(monas, 16, 256.0, 1000.0, 800.0)
+        assertTrue(tiles.size in 16..30)
+        assertEquals(Tile(16, (monas.x * 65536).toInt(), (monas.y * 65536).toInt()), tiles.first())
+        assertTrue(Mercator.visible(MapPoint(0.0, 0.0), 3, 256.0, 1000.0, 800.0).all { it.x >= 0 && it.y >= 0 })
+    }
 }

@@ -32,6 +32,7 @@ fun AppPicker(title: String, selected: Set<String>, onPick: (String) -> Unit, on
         value = withContext(Dispatchers.IO) { Apps.launchable(context) }
     }
     AlertDialog(
+        modifier = Modifier.popIn(),
         onDismissRequest = onClose,
         title = { Text(tr(title)) },
         confirmButton = { TextButton(onClick = onClose) { Text(tr("Selesai")) } },

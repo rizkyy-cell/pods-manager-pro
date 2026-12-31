@@ -51,6 +51,7 @@ fun UpdateDialog() {
         Column(
             Modifier
                 .fillMaxWidth()
+                .popIn()
                 .clip(shape)
                 .background(palette.bar.copy(alpha = 1f))
                 .border(1.dp, palette.line, shape)
@@ -81,6 +82,9 @@ fun UpdateDialog() {
                         trackColor = palette.glass,
                     )
                     Text(tr("Mengunduh {0}%", (current.progress * 100).toInt()), color = palette.muted, fontSize = 14.sp)
+                    TextButton(onClick = { Updater.cancel() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(tr("Batal"), color = palette.muted)
+                    }
                 }
                 is UpdateState.Installing -> Text(tr("Memasang update"), color = palette.muted, fontSize = 14.sp)
                 else -> {

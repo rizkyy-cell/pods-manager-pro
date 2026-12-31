@@ -19,6 +19,8 @@ data class PopupTheme(
     val stickers: Set<String> = emptySet(),
     val video: Boolean = false,
     val custom: Boolean = false,
+    val place: String = "",
+    val shape: PopupShape = PopupShape.WIDE,
 )
 
 object ThemeStore {
@@ -66,6 +68,8 @@ object ThemeStore {
                 popupMotion = theme.motion,
                 stickers = theme.stickers,
                 introVideo = theme.video,
+                popupPlace = theme.place,
+                popupShape = theme.shape,
                 mediaVersion = it.mediaVersion + 1,
             )
         }
@@ -88,6 +92,8 @@ object ThemeStore {
             stickers = settings.stickers,
             video = settings.introVideo,
             custom = true,
+            place = settings.popupPlace,
+            shape = settings.popupShape,
         )
         slots.forEach { MediaFiles.copy(MediaFiles.file(context, it), MediaFiles.themeFile(context, theme.id, it)) }
         val old = custom(settings)
@@ -122,6 +128,8 @@ object ThemeStore {
         .put("motion", theme.motion.name)
         .put("stickers", theme.stickers.joinToString(","))
         .put("video", theme.video)
+        .put("place", theme.place)
+        .put("shape", theme.shape.name)
 
     private fun read(item: JSONObject) = PopupTheme(
         id = item.getString("id"),
@@ -138,5 +146,7 @@ object ThemeStore {
         stickers = item.getString("stickers").split(",").filter { it.isNotEmpty() }.toSet(),
         video = item.getBoolean("video"),
         custom = true,
+        place = item.optString("place"),
+        shape = PopupShape.entries.firstOrNull { it.name == item.optString("shape") } ?: PopupShape.WIDE,
     )
 }

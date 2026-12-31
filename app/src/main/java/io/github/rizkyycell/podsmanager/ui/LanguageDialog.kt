@@ -31,6 +31,7 @@ fun LanguageDialog(onClose: () -> Unit) {
     val palette = LocalPalette.current
     val settings by Prefs.settings.collectAsStateWithLifecycle()
     AlertDialog(
+        modifier = Modifier.popIn(),
         onDismissRequest = onClose,
         title = { Text(tr("Bahasa")) },
         confirmButton = { TextButton(onClick = onClose) { Text(tr("Tutup")) } },

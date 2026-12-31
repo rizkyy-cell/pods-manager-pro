@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +36,7 @@ import io.github.rizkyycell.podsmanager.data.PopupPosition
 import io.github.rizkyycell.podsmanager.data.PopupRange
 import io.github.rizkyycell.podsmanager.data.PopupSound
 import io.github.rizkyycell.podsmanager.data.PopupStyle
+import io.github.rizkyycell.podsmanager.data.PopupTitle
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
 import io.github.rizkyycell.podsmanager.data.ThemeStore
@@ -55,7 +57,7 @@ fun PopupTab() {
     val preview = rememberPopupPreview()
 
     PageTitle("Popup", R.drawable.ic_popup, "Muncul saat TWS tersambung atau case dibuka")
-    PopupSample(settings)
+    Box(Modifier.appear().spot(Spot.POPUP)) { PopupSample(settings) }
     Group("Utama", R.drawable.ic_popup) {
         SwitchRow("Popup baterai", "Muncul tiap case dibuka", settings.popup) { value ->
             Prefs.update { it.copy(popup = value) }
@@ -66,6 +68,7 @@ fun PopupTab() {
             }
         }
         if (overlay) ActionRow("Coba popup", "Lihat hasil pengaturanmu", "Tampilkan", onClick = preview)
+        LinkRow("Popup tidak muncul?", "Cek dan perbaiki otomatis", R.drawable.ic_shield) { navigator.open(Page.CHECK) }
         LinkRow("Tema dan gambar", themeName(settings), R.drawable.ic_theme) { navigator.open(Page.THEMES) }
     }
     Group("Tampilan", R.drawable.ic_widget) {
@@ -74,6 +77,11 @@ fun PopupTab() {
         }
         Choice("Posisi", PopupPosition.entries.map { it to it.label }, settings.popupPosition) { value ->
             Prefs.update { it.copy(popupPosition = value) }
+        }
+        if (settings.popupStyle == PopupStyle.CARD) {
+            Choice("Posisi judul", PopupTitle.entries.map { it to it.label }, settings.popupTitle) { value ->
+                Prefs.update { it.copy(popupTitle = value) }
+            }
         }
         Choice("Ukuran teks", listOf(85 to "Kecil", 100 to "Sedang", 120 to "Besar"), settings.popupText) { value ->
             Prefs.update { it.copy(popupText = value) }
@@ -97,14 +105,16 @@ fun PopupTab() {
         SwitchRow("Di layar terkunci", "Hanya saat layar sedang menyala", settings.popupLocked) { value ->
             Prefs.update { it.copy(popupLocked = value) }
         }
-        SwitchRow("Saat layar miring", "Matikan supaya tidak menutupi game", settings.popupLandscape) { value ->
-            Prefs.update { it.copy(popupLandscape = value) }
-        }
         Chips(
             "Lama tampil",
             listOf(3, 5, 10, 15, 20).map { it to seconds(it) } + (0 to "Tetap"),
             settings.popupSeconds,
         ) { value -> Prefs.update { it.copy(popupSeconds = value) } }
+    }
+    Advanced {
+        SwitchRow("Saat layar miring", "Matikan supaya tidak menutupi game", settings.popupLandscape) { value ->
+            Prefs.update { it.copy(popupLandscape = value) }
+        }
         Choice(
             "Jeda antar popup",
             listOf(3, 5, 10, 30).map { it to seconds(it) } + (60 to minutes(1)),
@@ -114,7 +124,7 @@ fun PopupTab() {
             Prefs.update { it.copy(popupRange = value) }
         }
     }
-    Note("Geser popup ke bawah, atau ketuk, untuk menutupnya.")
+    Note("Geser popup ke bawah, ketuk popupnya, atau ketuk X untuk menutup.")
 }
 
 private fun themeName(settings: Settings): String =

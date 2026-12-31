@@ -14,6 +14,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,10 +46,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
@@ -63,7 +68,7 @@ import kotlinx.coroutines.launch
 private const val INTRO = 4
 
 @Composable
-fun Welcome(onDone: () -> Unit) {
+fun Welcome(onClose: (() -> Unit)?, onDone: () -> Unit) {
     val palette = LocalPalette.current
     val steps = permissionSteps()
     var index by rememberSaveable { mutableIntStateOf(0) }
@@ -71,7 +76,22 @@ fun Welcome(onDone: () -> Unit) {
     var choosing by remember { mutableStateOf(false) }
     if (choosing) LanguageDialog { choosing = false }
     val step = steps.getOrNull(index - INTRO)
-    BackHandler(index > 0) { index-- }
+    BackHandler(index > 0 || onClose != null) { if (index > 0) index-- else onClose?.invoke() }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val swipe = Modifier.pointerInput(last, rtl) {
+        var moved = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { moved = 0f },
+            onDragEnd = {
+                val way = if (rtl) -moved else moved
+                if (way > 60.dp.toPx() && index > 0) index--
+                if (way < -60.dp.toPx() && index < last) index++
+            },
+        ) { change, amount ->
+            change.consume()
+            moved += amount
+        }
+    }
     LaunchedEffect(step?.done) {
         if (step?.done == true) {
             delay(900)
@@ -80,10 +100,13 @@ fun Welcome(onDone: () -> Unit) {
     }
     Backdrop {
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 18.dp),
+            swipe.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Dots(index, last + 1)
+            Box(Modifier.fillMaxWidth().heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                Dots(index, last + 1)
+                if (onClose != null) Box(Modifier.align(Alignment.CenterEnd)) { CloseButton(onClose) }
+            }
             AnimatedContent(
                 index,
                 Modifier.weight(1f).fillMaxWidth(),
@@ -102,7 +125,7 @@ fun Welcome(onDone: () -> Unit) {
                 ) {
                     when {
                         place == 0 -> Hello()
-                        place == 1 -> Explain("Popup baterai", "Buka case, dan baterai kiri, kanan, serta case langsung muncul.") {
+                        place == 1 -> Explain("Popup baterai", "Buka case (kotak pengisi daya), lalu baterai kiri, kanan, dan case langsung muncul.") {
                             DemoPopup()
                         }
                         place == 2 -> Explain("Widget dan warna", "Pasang di layar utama. Kuning saat hampir habis, merah saat kritis.") {
@@ -142,7 +165,7 @@ fun Welcome(onDone: () -> Unit) {
 @Composable
 private fun Dots(active: Int, count: Int) {
     val palette = LocalPalette.current
-    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(count) { index ->
             val wide by animateDpAsState(if (index == active) 22.dp else 6.dp, spring(dampingRatio = 0.7f), label = "titik")
             Box(

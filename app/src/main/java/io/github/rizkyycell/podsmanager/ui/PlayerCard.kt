@@ -55,6 +55,7 @@ fun PlayerCard() {
     Row(
         Modifier
             .fillMaxWidth()
+            .appear()
             .clip(shape)
             .background(palette.glass)
             .border(1.dp, palette.line, shape)

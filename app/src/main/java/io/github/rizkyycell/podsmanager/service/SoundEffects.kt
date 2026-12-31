@@ -3,16 +3,18 @@ package io.github.rizkyycell.podsmanager.service
 import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
+import android.media.audiofx.PresetReverb
 import android.media.audiofx.Virtualizer
 import android.os.Build
 import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.data.Reverb
 import io.github.rizkyycell.podsmanager.data.Settings
+import kotlin.math.sqrt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.sqrt
 
 enum class EffectState { OFF, ACTIVE, SIMPLE, UNSUPPORTED }
 
@@ -23,7 +25,41 @@ class SoundEffects {
     private var bass: BassBoost? = null
     private var virtualizer: Virtualizer? = null
 
+    private val rooms = HashMap<Int, PresetReverb>()
+    private var sessions = emptySet<Int>()
+
+    fun openSession(id: Int, settings: Settings, connected: Boolean) {
+        if (id <= 0) return
+        sessions = (sessions + id).toList().takeLast(MAX_SESSIONS).toSet()
+        reverb(settings, connected)
+    }
+
+    fun closeSession(id: Int) {
+        sessions = sessions - id
+        rooms.remove(id)?.let { active -> runCatching { active.release() } }
+        echo.value = rooms.size
+    }
+
+    private fun reverb(settings: Settings, connected: Boolean) {
+        val wanted = settings.equalizer && connected && settings.reverb != Reverb.OFF
+        rooms.keys.filter { !wanted || it !in sessions }.forEach { id -> rooms.remove(id)?.let { runCatching { it.release() } } }
+        if (wanted) {
+            sessions.forEach { id ->
+                runCatching {
+                    val active = rooms[id] ?: PresetReverb(PRIORITY, id).also { rooms[id] = it }
+                    active.preset = settings.reverb.preset
+                    active.enabled = true
+                }.onFailure {
+                    rooms.remove(id)?.let { active -> runCatching { active.release() } }
+                    PodsRepository.log("reverb ditolak: ${it.message}")
+                }
+            }
+        }
+        echo.value = rooms.size
+    }
+
     fun apply(settings: Settings, connected: Boolean) {
+        reverb(settings, connected)
         if (!settings.equalizer || !connected) {
             release()
             dynamicsFailed = false
@@ -122,6 +158,13 @@ class SoundEffects {
         }.onFailure { PodsRepository.log("surround ditolak: ${it.message}") }
     }
 
+    fun close() {
+        release()
+        rooms.values.forEach { active -> runCatching { active.release() } }
+        rooms.clear()
+        echo.value = 0
+    }
+
     fun release() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) dynamics?.let { active -> runCatching { active.release() } }
         dynamics = null
@@ -139,6 +182,9 @@ class SoundEffects {
         private const val GLOBAL_SESSION = 0
         private const val FRAME = 80f
         private const val MAX_LOUDNESS = 10f
+        private const val MAX_SESSIONS = 4
+        private val echo = MutableStateFlow(0)
+        val reverbs: StateFlow<Int> = echo.asStateFlow()
         private val status = MutableStateFlow(EffectState.OFF)
         val state: StateFlow<EffectState> = status.asStateFlow()
     }

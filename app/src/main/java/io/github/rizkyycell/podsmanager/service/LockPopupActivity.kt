@@ -24,7 +24,7 @@ class LockPopupActivity : Activity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
         val settings = Prefs.settings.value
-        val card = PopupCard(this, PodsRepository.state.value, settings)
+        val card = PopupCard(this, PodsRepository.state.value, settings) { finish() }
         val side = (14 * resources.displayMetrics.density).toInt()
         val place = when (settings.popupPosition) {
             PopupPosition.TOP -> Gravity.TOP

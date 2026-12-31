@@ -7,12 +7,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import io.github.rizkyycell.podsmanager.data.WidgetStore
 import io.github.rizkyycell.podsmanager.system.BatteryWidget
 import io.github.rizkyycell.podsmanager.ui.AppTheme
 import io.github.rizkyycell.podsmanager.ui.Backdrop
 import io.github.rizkyycell.podsmanager.ui.PageFrame
 import io.github.rizkyycell.podsmanager.ui.WidgetEditor
+import io.github.rizkyycell.podsmanager.ui.fadeStart
 
 class WidgetActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,16 +31,16 @@ class WidgetActivity : ComponentActivity() {
         }
         setContent {
             AppTheme {
-                Backdrop {
-                    PageFrame("Atur widget", R.drawable.ic_widget, { finish() }) {
+                Box(Modifier.fadeStart()) { Backdrop {
+                    PageFrame("Atur widget", R.drawable.ic_widget) {
                         WidgetEditor(widget.size, WidgetStore.look(id, widget.size), "Simpan", false) { _, look ->
                             WidgetStore.save(id, look)
-                            BatteryWidget.refresh(this)
+                            BatteryWidget.refresh(this@WidgetActivity)
                             setResult(Activity.RESULT_OK, result)
                             finish()
                         }
                     }
-                }
+                } }
             }
         }
     }

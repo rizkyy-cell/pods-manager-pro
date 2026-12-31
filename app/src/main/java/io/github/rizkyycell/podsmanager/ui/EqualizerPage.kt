@@ -59,6 +59,7 @@ import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.core.EqEffect
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.data.Reverb
 import io.github.rizkyycell.podsmanager.service.EffectState
 import io.github.rizkyycell.podsmanager.service.SoundEffects
 import kotlin.math.abs
@@ -109,6 +110,15 @@ fun EqualizerPage() {
             Knob("Keras", settings.loudness) { value -> Prefs.update { it.copy(loudness = value) } }
         }
         Note("Geser kenop ke atas atau bawah.")
+    }
+    Group("Reverb", R.drawable.ic_moon) {
+        val rooms by SoundEffects.reverbs.collectAsStateWithLifecycle()
+        Choice("Suasana ruangan", Reverb.entries.map { it to it.label }, settings.reverb) { value ->
+            Prefs.update { it.copy(reverb = value, equalizer = it.equalizer || value != Reverb.OFF) }
+        }
+        if (settings.reverb != Reverb.OFF) {
+            Note(if (rooms > 0) "Aktif di pemutar yang sedang dibuka." else "Menunggu pemutar musik. Tutup lalu buka lagi pemutarnya.")
+        }
     }
     Library(settings.eqName, mine)
     Note("Sebagian pemutar musik tidak meneruskan suaranya ke equalizer Android, jadi efeknya bisa tidak terasa di sana.")

@@ -1,5 +1,7 @@
 package io.github.rizkyycell.podsmanager.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -69,6 +71,25 @@ private val LightPalette = Palette(
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
 
 @Composable
+private fun eased(color: Color): Color = animateColorAsState(color, tween(320), label = "tema").value
+
+@Composable
+private fun eased(target: Palette): Palette = target.copy(
+    background = eased(target.background),
+    text = eased(target.text),
+    muted = eased(target.muted),
+    glass = eased(target.glass),
+    line = eased(target.line),
+    glow = eased(target.glow),
+    bar = eased(target.bar),
+    solid = eased(target.solid),
+    onSolid = eased(target.onSolid),
+    accent = eased(target.accent),
+    warn = eased(target.warn),
+    low = eased(target.low),
+)
+
+@Composable
 fun PodsTheme(dark: Boolean, content: @Composable () -> Unit) {
     val settings by Prefs.settings.collectAsState()
     val custom = settings.accentCustom
@@ -77,7 +98,7 @@ fun PodsTheme(dark: Boolean, content: @Composable () -> Unit) {
         dark -> Color(settings.accent.dark)
         else -> Color(settings.accent.light)
     }
-    val palette = (if (dark) DarkPalette else LightPalette).copy(accent = accent)
+    val palette = eased((if (dark) DarkPalette else LightPalette).copy(accent = accent))
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = palette.solid,

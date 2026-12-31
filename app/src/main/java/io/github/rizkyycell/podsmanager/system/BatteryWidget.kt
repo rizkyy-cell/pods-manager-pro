@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.RemoteViews
 import io.github.rizkyycell.podsmanager.MainActivity
@@ -33,6 +35,7 @@ abstract class BatteryWidget(private val size: WidgetSize) : AppWidgetProvider()
     override fun onDeleted(context: Context, ids: IntArray) = ids.forEach { WidgetStore.forget(context, it) }
 
     companion object {
+        private const val GATHER = 150L
         private const val MAX_PIXELS = 420_000f
 
         fun provider(size: WidgetSize): Class<out BatteryWidget> = when (size) {
@@ -55,7 +58,23 @@ abstract class BatteryWidget(private val size: WidgetSize) : AppWidgetProvider()
             return manager.requestPinAppWidget(ComponentName(context, provider(size)), null, null)
         }
 
+        private val handler = Handler(Looper.getMainLooper())
+        private var waiting: Runnable? = null
+
         fun refresh(context: Context) {
+            val app = context.applicationContext
+            handler.post {
+                if (waiting != null) return@post
+                val task = Runnable {
+                    waiting = null
+                    draw(app)
+                }
+                waiting = task
+                handler.postDelayed(task, GATHER)
+            }
+        }
+
+        private fun draw(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             placed(context).forEach { widget ->
                 runCatching { manager.updateAppWidget(widget.id, build(context, manager, widget)) }

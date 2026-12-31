@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +79,7 @@ import kotlin.math.roundToInt
 @Composable
 fun PageTitle(value: String, @DrawableRes icon: Int, detail: String? = null) {
     val palette = LocalPalette.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.appear(), verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon, 46)
         Column(Modifier.padding(start = 14.dp)) {
             Text(tr(value), color = palette.text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
@@ -102,7 +103,7 @@ fun IconBadge(@DrawableRes icon: Int, size: Int = 38) {
 @Composable
 fun Group(title: String?, @DrawableRes icon: Int? = null, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().appear()) {
         if (title != null) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp),
@@ -225,9 +226,9 @@ fun ActionRow(
 }
 
 @Composable
-fun LinkRow(title: String, detail: String?, @DrawableRes icon: Int, onClick: () -> Unit) {
+fun LinkRow(title: String, detail: String?, @DrawableRes icon: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 13.dp),
@@ -295,6 +296,7 @@ fun FeatureCard(title: String, detail: String, @DrawableRes icon: Int, modifier:
 fun InputDialog(title: String, label: String, initial: String, action: String, onClose: () -> Unit, onDone: (String) -> Unit) {
     var value by remember { mutableStateOf(initial) }
     AlertDialog(
+        modifier = Modifier.popIn(),
         onDismissRequest = onClose,
         title = { Text(tr(title)) },
         text = {
@@ -314,6 +316,7 @@ fun ColorDialog(initial: Int, onClose: () -> Unit, onDone: (Int) -> Unit) {
     val value = android.graphics.Color.HSVToColor(floatArrayOf(hue, fill, light))
     val rainbow = remember { (0..6).map { Color.hsv(it * 60f % 360f, 0.75f, 0.9f) } }
     AlertDialog(
+        modifier = Modifier.popIn(),
         onDismissRequest = onClose,
         title = { Text(tr("Pilih warna")) },
         text = {
@@ -333,7 +336,34 @@ fun ColorDialog(initial: Int, onClose: () -> Unit, onDone: (Int) -> Unit) {
 }
 
 @Composable
-private fun PlainSlider(name: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
+fun ExpandRow(title: String, detail: String?, open: Boolean, @DrawableRes icon: Int, onClick: () -> Unit) {
+    val turn by animateFloatAsState(if (open) 90f else 0f, spring(dampingRatio = 0.8f, stiffness = 400f), label = "buka")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowIcon(icon)
+        Labels(title, detail, Modifier.weight(1f).padding(end = 8.dp))
+        Box(Modifier.graphicsLayer { rotationZ = turn }) {
+            Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(20.dp), LocalPalette.current.muted)
+        }
+    }
+}
+
+@Composable
+fun Advanced(content: @Composable () -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Group(null) {
+        ExpandRow("Lanjutan", "Pengaturan yang jarang dipakai", open, R.drawable.ic_settings) { open = !open }
+        if (open) content()
+    }
+}
+
+@Composable
+fun PlainSlider(name: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
     val palette = LocalPalette.current
     Slider(
         value,

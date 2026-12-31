@@ -1,5 +1,6 @@
 package io.github.rizkyycell.podsmanager.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.rizkyycell.podsmanager.core.DeviceKind
@@ -10,6 +11,8 @@ import io.github.rizkyycell.podsmanager.core.PodLevel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
 
 enum class ThemeMode(val label: String) {
     SYSTEM("Sistem"),
@@ -78,6 +81,27 @@ enum class NoticeStyle(val label: String) {
     NORMAL("Biasa"),
     SHORT("Ringkas"),
     PICTURE("Bergambar"),
+}
+
+enum class PopupShape(val label: String, val height: Float) {
+    WIDE("Lebar", 0f),
+    SQUARE("Kotak", 1f),
+    PORTRAIT("Potret", 1.35f),
+}
+
+enum class PopupTitle(val label: String) {
+    TOP("Atas"),
+    LEFT("Atas kiri"),
+    BOTTOM("Bawah"),
+    HIDDEN("Sembunyi"),
+}
+
+enum class Reverb(val label: String, val preset: Short) {
+    OFF("Mati", 0),
+    ROOM("Kamar", 1),
+    LARGE("Ruang besar", 3),
+    HALL("Aula", 4),
+    CONCERT("Konser", 5),
 }
 
 enum class ConnectMusic(val label: String) {
@@ -170,6 +194,11 @@ data class Settings(
     val connectQuiet: Boolean = false,
     val kinds: String = "",
     val autoUpdate: Boolean = false,
+    val popupPlace: String = "",
+    val popupShape: PopupShape = PopupShape.WIDE,
+    val popupTitle: PopupTitle = PopupTitle.TOP,
+    val reverb: Reverb = Reverb.OFF,
+    val tutorial: Boolean = false,
 )
 
 object Prefs {
@@ -182,6 +211,10 @@ object Prefs {
     fun init(context: Context) {
         store = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
         migrate()
+        load()
+    }
+
+    private fun load() {
         val base = Settings()
         state.value = Settings(
             theme = choice("theme", base.theme),
@@ -271,7 +304,61 @@ object Prefs {
             connectQuiet = store.getBoolean("connectQuiet", base.connectQuiet),
             kinds = store.getString("kinds", null) ?: base.kinds,
             autoUpdate = store.getBoolean("autoUpdate", base.autoUpdate),
+            popupPlace = store.getString("popupPlace", null) ?: base.popupPlace,
+            popupShape = choice("popupShape", base.popupShape),
+            popupTitle = choice("popupTitle", base.popupTitle),
+            reverb = choice("reverb", base.reverb),
+            tutorial = store.getBoolean("tutorial", base.tutorial),
         )
+    }
+
+    fun export(): JSONObject {
+        val result = JSONObject()
+        store.all.forEach { (key, value) ->
+            val item = JSONObject()
+            when (value) {
+                is Boolean -> item.put("b", value)
+                is Int -> item.put("i", value)
+                is Long -> item.put("l", value)
+                is String -> item.put("s", value)
+                is Set<*> -> item.put("t", JSONArray(value.map { it.toString() }))
+                else -> return@forEach
+            }
+            result.put(key, item)
+        }
+        return result
+    }
+
+    @SuppressLint("ApplySharedPref")
+    fun restore(saved: JSONObject): Boolean {
+        val before = export()
+        fill(saved)
+        if (runCatching { load() }.isSuccess) {
+            update { it.copy(onboarded = true, tutorial = true, mediaVersion = it.mediaVersion + 1) }
+            return true
+        }
+        fill(before)
+        load()
+        return false
+    }
+
+    @SuppressLint("ApplySharedPref")
+    private fun fill(saved: JSONObject) {
+        val edit = store.edit().clear().putInt("schema", SCHEMA)
+        saved.keys().forEach { key ->
+            val item = saved.optJSONObject(key) ?: return@forEach
+            when {
+                key == "schema" -> Unit
+                item.has("b") -> edit.putBoolean(key, item.optBoolean("b"))
+                item.has("i") -> edit.putInt(key, item.optInt("i"))
+                item.has("l") -> edit.putLong(key, item.optLong("l"))
+                item.has("s") -> edit.putString(key, item.optString("s"))
+                item.has("t") -> item.optJSONArray("t")?.let { list ->
+                    edit.putStringSet(key, (0 until list.length()).map { list.optString(it) }.toSet())
+                }
+            }
+        }
+        edit.commit()
     }
 
     private fun migrate() {
@@ -294,6 +381,11 @@ object Prefs {
             .putBoolean("connectQuiet", next.connectQuiet)
             .putString("kinds", next.kinds)
             .putBoolean("autoUpdate", next.autoUpdate)
+            .putString("popupPlace", next.popupPlace)
+            .putString("popupShape", next.popupShape.name)
+            .putString("popupTitle", next.popupTitle.name)
+            .putString("reverb", next.reverb.name)
+            .putBoolean("tutorial", next.tutorial)
             .putString("popupTheme", next.popupTheme)
             .putString("savedThemes", next.savedThemes)
             .putString("art", next.art.name)

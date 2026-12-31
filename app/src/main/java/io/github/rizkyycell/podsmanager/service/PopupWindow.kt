@@ -71,7 +71,7 @@ class PopupWindow(private val context: Context) {
     fun show(state: PodsState, settings: Settings) {
         hide()
         val container = FrameLayout(context)
-        val panel = PopupCard(context, state, settings)
+        val panel = PopupCard(context, state, settings) { dismiss() }
         root = container
         card = panel
         motion = settings.popupMotion

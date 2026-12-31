@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -73,8 +74,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.tr
+import io.github.rizkyycell.podsmanager.data.Prefs
 import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
@@ -103,6 +106,10 @@ enum class Page(val title: String, @DrawableRes val icon: Int) {
     PERMISSIONS("Izin aplikasi", R.drawable.ic_shield),
     GUIDE("Bantuan", R.drawable.ic_help),
     LOG("Laporan masalah", R.drawable.ic_log),
+    CHECK("Cek popup", R.drawable.ic_popup),
+    BACKUP("Cadangkan pengaturan", R.drawable.ic_backup),
+    TEST("Tes earbud", R.drawable.ic_buds),
+    MAP("Lokasi terakhir", R.drawable.ic_map),
 }
 
 class Navigator(val open: (Page) -> Unit, val show: (Tab) -> Unit)
@@ -129,7 +136,12 @@ fun AppScreen() {
         )
     }
     val layer = rememberGraphicsLayer()
-    CompositionLocalProvider(LocalNavigator provides navigator) {
+    val settings by Prefs.settings.collectAsStateWithLifecycle()
+    val again by Replay.tutorial.collectAsStateWithLifecycle()
+    val learning = again || !settings.tutorial
+    val guide = remember { Guide() }
+    val entrances = remember { Tab.entries.map { Entrance(once = true) } }
+    CompositionLocalProvider(LocalNavigator provides navigator, LocalGuide provides guide) {
         Backdrop {
             AnimatedContent(
                 page,
@@ -163,12 +175,14 @@ fun AppScreen() {
                                         .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 112.dp),
                                     verticalArrangement = Arrangement.spacedBy(24.dp),
                                 ) {
-                                    when (Tab.entries[index]) {
-                                        Tab.HOME -> HomeTab()
-                                        Tab.POPUP -> PopupTab()
-                                        Tab.SOUND -> SoundTab()
-                                        Tab.FIND -> FindTab()
-                                        Tab.SETTINGS -> SettingsTab()
+                                    CompositionLocalProvider(LocalEntrance provides entrances[index]) {
+                                        when (Tab.entries[index]) {
+                                            Tab.HOME -> HomeTab()
+                                            Tab.POPUP -> PopupTab()
+                                            Tab.SOUND -> SoundTab()
+                                            Tab.FIND -> FindTab()
+                                            Tab.SETTINGS -> SettingsTab()
+                                        }
                                     }
                                 }
                             }
@@ -176,16 +190,23 @@ fun AppScreen() {
                                 layer,
                                 pager.currentPage + pager.currentPageOffsetFraction,
                                 pager.targetPage,
-                                Modifier.align(Alignment.BottomCenter),
+                                Modifier.align(Alignment.BottomCenter).spot(Spot.MENU),
                             ) { scope.launch { pager.animateScrollToPage(it) } }
                         }
                     }
                 }
             }
-            UpdateDialog()
+            BackHandler(page == null && pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
+            if (learning) {
+                Tutorial(guide, navigator) {
+                    Replay.tutorial.value = false
+                    Prefs.update { it.copy(tutorial = true) }
+                }
+            } else {
+                UpdateDialog()
+            }
         }
     }
-    BackHandler(page == null && pager.currentPage != 0) { scope.launch { pager.animateScrollToPage(0) } }
 }
 
 @Composable
@@ -280,7 +301,7 @@ private fun NavigationBar(layer: GraphicsLayer, place: Float, target: Int, modif
 @Composable
 private fun SubPage(page: Page, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    PageFrame(tr(page.title), page.icon, onBack) {
+    PageFrame(tr(page.title), page.icon) {
         when (page) {
             Page.THEMES -> ThemesPage()
             Page.WIDGETS -> WidgetsPage()
@@ -299,13 +320,20 @@ private fun SubPage(page: Page, onBack: () -> Unit) {
             Page.PERMISSIONS -> PermissionsPage()
             Page.GUIDE -> GuidePage()
             Page.LOG -> LogPage()
+            Page.CHECK -> CheckPage()
+            Page.BACKUP -> BackupPage()
+            Page.TEST -> EarTestPage()
+            Page.MAP -> MapPage()
         }
     }
 }
 
 @Composable
-fun PageFrame(title: String, @DrawableRes icon: Int, onBack: () -> Unit, content: @Composable () -> Unit) {
+fun PageFrame(title: String, @DrawableRes icon: Int, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
+    val back = rememberBack()
+    val scroll = rememberScrollState()
+    val entrance = remember { Entrance() }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -315,7 +343,7 @@ fun PageFrame(title: String, @DrawableRes icon: Int, onBack: () -> Unit, content
             Box(
                 Modifier
                     .size(44.dp)
-                    .pressable(onBack)
+                    .pressable(back)
                     .clip(CircleShape)
                     .background(palette.glass)
                     .border(1.dp, palette.line, CircleShape)
@@ -328,10 +356,11 @@ fun PageFrame(title: String, @DrawableRes icon: Int, onBack: () -> Unit, content
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .navigationBarsPadding()
+                .imePadding()
                 .padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) { content() }
+        ) { CompositionLocalProvider(LocalEntrance provides entrance, LocalPageScroll provides scroll) { content() } }
     }
 }

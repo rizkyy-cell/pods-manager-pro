@@ -24,24 +24,33 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.art.ArtView
 import io.github.rizkyycell.podsmanager.art.BatteryPaint
 import io.github.rizkyycell.podsmanager.art.BatteryView
 import io.github.rizkyycell.podsmanager.core.DeviceKind
+import io.github.rizkyycell.podsmanager.core.ImagePlace
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.PopupBackground
+import io.github.rizkyycell.podsmanager.data.PopupShape
 import io.github.rizkyycell.podsmanager.data.PopupStyle
+import io.github.rizkyycell.podsmanager.data.PopupTitle
 import io.github.rizkyycell.podsmanager.data.Settings
 import io.github.rizkyycell.podsmanager.data.ThemeMode
 import kotlin.concurrent.thread
 
 @SuppressLint("ViewConstructor")
-class PopupCard(context: Context, private val state: PodsState, private val settings: Settings) : FrameLayout(context) {
+class PopupCard(
+    context: Context,
+    private val state: PodsState,
+    private val settings: Settings,
+    private val onClose: (() -> Unit)? = null,
+) : FrameLayout(context) {
     private data class Tints(val text: Int, val muted: Int, val track: Int, val good: Int)
 
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -60,6 +69,8 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
     private val buds = ArrayList<View>()
     private var lid: ArtView? = null
     private var closed = false
+    private val shape = if (kind == PopupBackground.IMAGE || kind == PopupBackground.VIDEO) settings.popupShape else PopupShape.WIDE
+    private val place = ImagePlace.decode(settings.popupPlace)
 
     val glass: Boolean get() = kind == PopupBackground.GLASS
 
@@ -67,7 +78,7 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
         val compact = settings.popupStyle == PopupStyle.COMPACT
         val content = if (compact) compactContent() else cardContent()
         val media = kind == PopupBackground.IMAGE || kind == PopupBackground.VIDEO
-        val panel = LayeredPanel(context, content, if (media && !compact) dp(250) else 0).apply {
+        val panel = LayeredPanel(context, content, if (media && !compact) dp(250) else 0, if (compact) 0f else shape.height).apply {
             clipToOutline = true
             background = panelBackground()
         }
@@ -78,6 +89,20 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
             panel,
             FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT),
         )
+        onClose?.let { addClose(it, compact) }
+    }
+
+    private fun addClose(action: () -> Unit, compact: Boolean) {
+        val button = ImageView(context).apply {
+            setImageResource(R.drawable.ic_close)
+            setColorFilter(tints.muted)
+            contentDescription = tr("Tutup")
+            val inset = dp(12)
+            setPadding(inset, inset, inset, inset)
+            setOnClickListener { action() }
+        }
+        val place = Gravity.END or if (compact) Gravity.CENTER_VERTICAL else Gravity.TOP
+        addView(button, FrameLayout.LayoutParams(dp(44), dp(44), place).apply { if (!compact) setMargins(0, dp(4), dp(4), 0) })
     }
 
     fun start() {
@@ -151,12 +176,11 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
 
     private fun addMedia(panel: ViewGroup) {
         val view: View = when (kind) {
-            PopupBackground.IMAGE -> ImageView(context).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
+            PopupBackground.IMAGE -> PlacedImage(context, place).apply {
                 load(this, MediaSlot.IMAGE, 1_080)
             }
             PopupBackground.VIDEO ->
-                LoopingVideo(context, MediaFiles.file(context, MediaSlot.VIDEO)).also { videos.add(it) }
+                LoopingVideo(context, MediaFiles.file(context, MediaSlot.VIDEO), place).also { videos.add(it) }
             else -> return
         }
         if (settings.popupBlur > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -182,7 +206,7 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
                 video.animate().alpha(0f).setDuration(260).start()
             }
         }
-        video = LoopingVideo(context, MediaFiles.file(context, MediaSlot.INTRO)) { uiHandler.post { reveal() } }
+        video = LoopingVideo(context, MediaFiles.file(context, MediaSlot.INTRO), ImagePlace()) { uiHandler.post { reveal() } }
         videos.add(video)
         panel.addView(video)
         uiHandler.postDelayed({ reveal() }, INTRO_LIMIT)
@@ -205,9 +229,9 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.BOTTOM
         setPadding(dp(18), dp(20), dp(18), dp(20))
-        addView(label(state.shownName ?: "TWS", 19f, tints.text, true).apply { gravity = Gravity.CENTER }, wide())
-        val status = label(tr(if (state.connected) "Tersambung" else "Terputus"), 13f, tints.muted, false)
-        addView(status.apply { gravity = Gravity.CENTER }, wide())
+        if (settings.popupTitle == PopupTitle.TOP) heading(this, Gravity.CENTER)
+        if (settings.popupTitle == PopupTitle.LEFT) heading(this, Gravity.START)
+        if (shape != PopupShape.WIDE) addView(View(context), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val photo = settings.podsPhoto && MediaFiles.exists(context, MediaSlot.PODS)
         if (photo) {
             val view = ImageView(context).apply {
@@ -234,6 +258,22 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
             row.addView(column("", solo, if (photo) null else soloPicture()), weight(1f))
         }
         addView(row, wide())
+        if (settings.popupTitle == PopupTitle.BOTTOM) {
+            addView(View(context), LinearLayout.LayoutParams(1, dp(10)))
+            heading(this, Gravity.CENTER)
+        }
+    }
+
+    private fun heading(target: LinearLayout, side: Int) {
+        val top = settings.popupTitle != PopupTitle.BOTTOM
+        val edge = if (onClose != null && top) dp(28) else 0
+        val name = label(state.shownName ?: "TWS", 19f, tints.text, true)
+        val status = label(tr(if (state.connected) "Tersambung" else "Terputus"), 13f, tints.muted, false)
+        listOf(name, status).forEach { view ->
+            view.gravity = side
+            view.setPaddingRelative(if (side == Gravity.CENTER) edge else 0, 0, edge, 0)
+            target.addView(view, wide())
+        }
     }
 
     private fun bud(right: Boolean): View {
@@ -292,7 +332,7 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
 
     private fun compactContent(): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(16), dp(12), dp(18), dp(12))
+        setPaddingRelative(dp(16), dp(12), dp(if (onClose != null) 44 else 18), dp(12))
         val picture = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(state.kind))
         addView(picture, LinearLayout.LayoutParams(dp(44), dp(36)).apply { rightMargin = dp(10) })
         addView(label(state.shownName ?: "TWS", 15f, tints.text, true), weight(1f))

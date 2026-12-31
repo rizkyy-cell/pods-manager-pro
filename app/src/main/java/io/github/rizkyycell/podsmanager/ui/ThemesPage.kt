@@ -1,7 +1,7 @@
 package io.github.rizkyycell.podsmanager.ui
 
+import android.graphics.Bitmap
 import android.os.Build
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,11 +39,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
+import io.github.rizkyycell.podsmanager.core.ImagePlace
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.ArtColor
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
 import io.github.rizkyycell.podsmanager.data.PopupBackground
+import io.github.rizkyycell.podsmanager.data.PopupShape
 import io.github.rizkyycell.podsmanager.data.PopupTheme
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
@@ -59,9 +61,9 @@ fun ThemesPage() {
     var naming by remember { mutableStateOf(false) }
     val custom = remember(settings.savedThemes) { ThemeStore.custom(settings) }
     val active = custom.firstOrNull { it.id == settings.popupTheme }
-    BackHandler(editing) { editing = false }
-    PopupSample(settings)
-    if (editing) {
+    Levels(editing, { it }) { open -> if (open) {
+        EditorHeader("Atur popup sendiri") { editing = false }
+        PopupSample(settings)
         ThemeEditor(settings)
         Group("Simpan", R.drawable.ic_check) {
             if (active != null) {
@@ -74,6 +76,7 @@ fun ThemesPage() {
         }
         Pill("Selesai", modifier = Modifier.fillMaxWidth()) { editing = false }
     } else {
+        PopupSample(settings)
         Group(null) {
             LinkRow("Atur sendiri", "Latar, gambar, stiker, dan animasi", R.drawable.ic_edit) { editing = true }
         }
@@ -88,7 +91,7 @@ fun ThemesPage() {
                 }
             }
         }
-    }
+    } }
     if (naming) {
         InputDialog("Nama tema", "Nama", tr("Temaku") + " ${custom.size + 1}", "Simpan", { naming = false }) { name ->
             ThemeStore.save(context, name, null)
@@ -180,7 +183,12 @@ private fun ThemeEditor(settings: Settings) {
     val context = LocalContext.current
     val bump = { change: (Settings) -> Settings -> Prefs.update { change(it).copy(mediaVersion = it.mediaVersion + 1) } }
     val slot = if (settings.popupBackground == PopupBackground.VIDEO) MediaSlot.VIDEO else MediaSlot.IMAGE
-    val background = rememberMediaPicker(slot, if (slot == MediaSlot.IMAGE) 1.35f else null) { bump { it } }
+    var placing by remember { mutableStateOf(false) }
+    val background = rememberMediaPicker(slot) {
+        bump { it.copy(popupPlace = "") }
+        placing = true
+    }
+    if (placing) PlaceBackground(settings, slot) { placing = false }
     Group("Latar", R.drawable.ic_image) {
         Choice("Jenis", PopupBackground.entries.map { it to it.label }, settings.popupBackground) { value ->
             Prefs.update { it.copy(popupBackground = value) }
@@ -203,6 +211,10 @@ private fun ThemeEditor(settings: Settings) {
                     if (ready) "Sudah dipilih" else "Belum dipilih, maksimal 60 MB",
                     if (ready) "Ganti" else "Pilih",
                 ) { background(!image) }
+                if (ready) {
+                    ActionRow("Atur posisi gambar", "Geser, perbesar, dan pilih cara tampil", "Atur") { placing = true }
+                    ShapeChoice(settings.popupShape) { value -> Prefs.update { it.copy(popupShape = value) } }
+                }
                 SliderRow("Gelapkan latar", settings.popupDim, 0..90, 10, { "$it%" }) { value ->
                     Prefs.update { it.copy(popupDim = value) }
                 }
@@ -246,6 +258,26 @@ private fun ThemeEditor(settings: Settings) {
 }
 
 @Composable
+private fun ShapeChoice(shape: PopupShape, onChange: (PopupShape) -> Unit) =
+    Choice("Bentuk", PopupShape.entries.map { it to it.label }, shape, onChange)
+
+@Composable
+private fun PlaceBackground(settings: Settings, slot: MediaSlot, onClose: () -> Unit) {
+    val context = LocalContext.current
+    var shape by remember { mutableStateOf(settings.popupShape) }
+    val image by produceState<Bitmap?>(null, slot, settings.mediaVersion) {
+        value = withContext(Dispatchers.IO) { MediaFiles.still(context, slot) }
+        if (value == null) onClose()
+    }
+    val picture = image ?: return
+    val ratio = if (shape.height > 0f) 1f / shape.height else 1.35f
+    PlaceDialog(picture, ratio, ImagePlace.decode(settings.popupPlace), { ShapeChoice(shape) { shape = it } }, onClose) { place ->
+        Prefs.update { it.copy(popupPlace = place.encode(), popupShape = shape) }
+        onClose()
+    }
+}
+
+@Composable
 private fun PhotoRow(settings: Settings, bump: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     val picker = rememberMediaPicker(MediaSlot.PODS, 1f) { bump { it.copy(podsPhoto = true) } }
@@ -263,7 +295,7 @@ private fun PhotoRow(settings: Settings, bump: ((Settings) -> Settings) -> Unit)
 private fun StickerRow(title: String, slot: MediaSlot, settings: Settings, bump: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     val used = slot.name in settings.stickers
-    val picker = rememberMediaPicker(slot, if (slot == MediaSlot.IMAGE) 1.35f else null) { bump { it.copy(stickers = it.stickers + slot.name) } }
+    val picker = rememberMediaPicker(slot) { bump { it.copy(stickers = it.stickers + slot.name) } }
     ActionRow(title, if (used) "Stiker dipakai" else "Gambar bawaan", if (used) "Hapus" else "Pilih") {
         if (used) {
             MediaFiles.remove(context, slot)

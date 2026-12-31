@@ -11,19 +11,24 @@ import io.github.rizkyycell.podsmanager.core.VersionCompare
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 data class Release(
     val version: String,
@@ -52,6 +57,7 @@ object Updater {
     private var checkedAt = 0L
     private var autoAt = 0L
     private var pending: Release? = null
+    private var work: Job? = null
     val state: StateFlow<UpdateState> = current.asStateFlow()
     val dismissed = MutableStateFlow<String?>(null)
 
@@ -104,16 +110,26 @@ object Updater {
         val app = context.applicationContext
         pending = release
         current.value = UpdateState.Downloading(release, 0f)
-        scope.launch {
+        work = scope.launch {
             try {
                 val file = download(app, release)
+                ensureActive()
                 current.value = UpdateState.Installing(release)
                 commit(app, file)
                 file.delete()
+            } catch (stopped: CancellationException) {
+                throw stopped
             } catch (error: Exception) {
-                current.value = UpdateState.Failed(explain(error), release)
+                if (isActive) current.value = UpdateState.Failed(explain(error), release)
             }
         }
+    }
+
+    fun cancel() {
+        val active = current.value as? UpdateState.Downloading ?: return
+        work?.cancel()
+        dismissed.value = active.release.version
+        current.value = UpdateState.Available(active.release)
     }
 
     fun onInstallCancelled() {
@@ -146,7 +162,7 @@ object Updater {
         }
     }
 
-    private fun download(context: Context, release: Release): File {
+    private suspend fun download(context: Context, release: Release): File {
         val file = File(context.cacheDir, "update.apk")
         val digest = MessageDigest.getInstance("SHA-256")
         val connection = open(release.url)
@@ -159,6 +175,7 @@ object Updater {
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
+                        currentCoroutineContext().ensureActive()
                         output.write(buffer, 0, count)
                         digest.update(buffer, 0, count)
                         done += count

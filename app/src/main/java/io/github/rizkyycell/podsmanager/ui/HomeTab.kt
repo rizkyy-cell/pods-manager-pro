@@ -63,6 +63,9 @@ import io.github.rizkyycell.podsmanager.data.MediaSlot
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.data.WidgetLook
+import io.github.rizkyycell.podsmanager.data.WidgetSize
+import io.github.rizkyycell.podsmanager.data.WidgetStyle
 import io.github.rizkyycell.podsmanager.service.PodsService
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,7 +78,7 @@ import kotlinx.coroutines.withContext
 fun HomeTab() {
     val palette = LocalPalette.current
     val state by PodsRepository.state.collectAsStateWithLifecycle()
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.appear(), verticalAlignment = Alignment.CenterVertically) {
         IconBadge(R.drawable.ic_buds, 46)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
@@ -101,6 +104,7 @@ fun HomeTab() {
     }
     SetupCard()
     BatteryCard(state)
+    WidgetCard()
     PlayerCard()
     Shortcuts()
     HistoryPreview(state)
@@ -129,9 +133,35 @@ private fun SetupCard() {
         }
         settings.popup && !overlay -> Group(null) {
             LinkRow("Popup belum bisa muncul", "Izinkan tampil di atas aplikasi lain", R.drawable.ic_popup) {
-                navigator.open(Page.PERMISSIONS)
+                navigator.open(Page.CHECK)
             }
         }
+    }
+}
+
+@Composable
+private fun WidgetCard() {
+    val navigator = LocalNavigator.current
+    val palette = LocalPalette.current
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .appear()
+            .pressable { navigator.open(Page.WIDGETS) }
+            .clip(shape)
+            .background(palette.glass)
+            .border(1.dp, palette.line, shape)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        WidgetPreview(WidgetSize.SMALL, WidgetLook(WidgetStyle.RINGS, percent = false), Modifier.size(76.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tr("Widget layar utama"), color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Atur foto, warna, dan gambar sendiri"), color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+        Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(20.dp).mirrored(), palette.muted)
     }
 }
 
@@ -151,6 +181,8 @@ private fun BatteryCard(state: PodsState) {
     Column(
         Modifier
             .fillMaxWidth()
+            .appear()
+            .spot(Spot.BATTERY)
             .clip(shape)
             .background(palette.glass)
             .border(1.dp, palette.line, shape)
@@ -247,7 +279,7 @@ private fun Shortcuts() {
     val navigator = LocalNavigator.current
     val items = listOf(
         Shortcut("Tema popup", "Gambar dan animasi", R.drawable.ic_theme) { navigator.open(Page.THEMES) },
-        Shortcut("Widget", "Baterai di layar utama", R.drawable.ic_widget) { navigator.open(Page.WIDGETS) },
+        Shortcut("Tes earbud", "Cek kiri dan kanan", R.drawable.ic_buds) { navigator.open(Page.TEST) },
         Shortcut("Equalizer", "10 band dan pustaka", R.drawable.ic_eq) { navigator.open(Page.EQUALIZER) },
         Shortcut("Tombol TWS", "Ubah fungsi tekan", R.drawable.ic_button) { navigator.open(Page.BUTTONS) },
         Shortcut("Cari TWS", "Sinyal, bunyi, lokasi", R.drawable.ic_find) { navigator.show(Tab.FIND) },

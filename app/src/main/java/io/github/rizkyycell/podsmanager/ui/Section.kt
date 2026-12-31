@@ -21,7 +21,7 @@ import io.github.rizkyycell.podsmanager.core.tr
 @Composable
 fun Section(title: String, @DrawableRes icon: Int, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.appear(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             Modifier.padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -73,11 +73,6 @@ fun SettingsTab() {
             Prefs.update { it.copy(monitor = value) }
             PodsService.sync(context)
         }
-        if (settings.monitor) {
-            Choice("Kecepatan pantau", listOf(true to "Hemat baterai", false to "Cepat"), settings.saver) { value ->
-                Prefs.update { it.copy(saver = value) }
-            }
-        }
         LinkRow("Perangkat", state.shownName ?: "Belum ada perangkat", R.drawable.ic_device) { navigator.open(Page.DEVICES) }
         LinkRow("Tombol TWS", if (settings.buttonsOn) "Aktif" else "Mati", R.drawable.ic_button) { navigator.open(Page.BUTTONS) }
         LinkRow("Saat tersambung", "Musik, volume, notifikasi, dan aplikasi", R.drawable.ic_automatic) { navigator.open(Page.CONNECT) }
@@ -101,9 +96,6 @@ fun SettingsTab() {
                 if (built >= 0) it.copy(accent = Accent.entries[built], accentCustom = 0) else it.copy(accentCustom = value)
             }
         }
-        SwitchRow("Sembunyikan dari aplikasi terbaru", null, settings.hideRecents) { value ->
-            Prefs.update { it.copy(hideRecents = value) }
-        }
     }
     Group("Aplikasi", R.drawable.ic_settings) {
         val busy = update is UpdateState.Checking || update is UpdateState.Downloading
@@ -117,13 +109,28 @@ fun SettingsTab() {
             ActionRow("Izin memasang aplikasi", "Diperlukan untuk update otomatis", "Izinkan") { openInstallSettings(context) }
         }
         LinkRow("Izin aplikasi", "Lihat yang belum aktif", R.drawable.ic_shield) { navigator.open(Page.PERMISSIONS) }
-        LinkRow("Bantuan", "Popup tidak muncul dan pertanyaan lain", R.drawable.ic_help) { navigator.open(Page.GUIDE) }
+        LinkRow("Bantuan", "Popup tidak muncul, pertanyaan, dan tips", R.drawable.ic_help, Modifier.spot(Spot.HELP)) { navigator.open(Page.GUIDE) }
+        LinkRow("Cadangkan pengaturan", "Simpan atau pulihkan tema dan widget", R.drawable.ic_backup) { navigator.open(Page.BACKUP) }
         LinkRow("Laporan masalah", "Catatan sinyal untuk dikirim", R.drawable.ic_log) { navigator.open(Page.LOG) }
+    }
+    Group("Mulai lagi", R.drawable.ic_spark) {
+        LinkRow("Lihat tutorial", "Tangan penunjuk di layar", R.drawable.ic_button) { Replay.tutorial.value = true }
+        LinkRow("Lihat sambutan lagi", null, R.drawable.ic_spark) { Replay.welcome.value = true }
+    }
+    Advanced {
+        Choice("Kecepatan pantau", listOf(true to "Hemat baterai", false to "Cepat"), settings.saver) { value ->
+            Prefs.update { it.copy(saver = value) }
+        }
+        SwitchRow("Sembunyikan dari aplikasi terbaru", null, settings.hideRecents) { value ->
+            Prefs.update { it.copy(hideRecents = value) }
+        }
         ActionRow("File sementara", Formatter.formatShortFileSize(context, cache), "Hapus", cache > 0, R.drawable.ic_trash) {
             MediaFiles.clearCache(context)
             cache = MediaFiles.cacheSize(context)
         }
-        LinkRow("Lihat sambutan lagi", null, R.drawable.ic_spark) { Prefs.update { it.copy(onboarded = false) } }
+    }
+    Group(null) {
+        LinkRow("Traktir kopi", "Dukung pengembangan aplikasi ini", R.drawable.ic_coffee) { openWeb(context, DONATE) }
     }
     Text("Made by JR乂REZKYY", color = LocalPalette.current.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
 }
@@ -240,35 +247,6 @@ fun AlertsPage() {
             Prefs.update { it.copy(notCharging = value) }
         }
         if (settings.notCharging) Note("Hanya bekerja kalau TWS pernah mengirim tanda mengisi.")
-    }
-}
-
-private val questions: List<Pair<String, String>>
-    get() = listOf(
-        "Popup tidak muncul" to tr("Pastikan izin tampil di atas aplikasi lain dan berjalan di latar aktif.") +
-            if (AutoStart.needed) " " + tr(AutoStart.guide) else "",
-        "Popup jarang muncul saat case dibuka" to "Jalankan Kalibrasi buka case di tab Popup.",
-        "Popup terlalu sering" to "Naikkan jeda antar popup, atau matikan Saat tersambung di tab Popup.",
-        "Aplikasi boros baterai" to "Pilih Hemat baterai di Setelan, lalu matikan sambungan langsung dan jeda saat tertidur kalau tidak dipakai.",
-        "Angka baterai kelipatan 10" to "TWS memang mengirimnya per 10%. Aplikasi lain juga menerima data yang sama.",
-        "Case tidak berubah" to "Data case paling akurat saat salah satu earbud ada di dalamnya. Jam di sebelah tulisan Case menunjukkan data terakhir.",
-        "Tombol TWS tidak berubah" to "Coba Tes tombol dulu. Kalau perintahnya terbaca, izinkan akses notifikasi lalu putar musik.",
-        "Equalizer tidak terasa" to "Tutup equalizer lain, lalu putar ulang lagunya. Beberapa pemutar tidak mendukungnya.",
-        "Widget tidak berubah" to "Nyalakan Pantau baterai dan izin berjalan di latar.",
-    )
-
-@Composable
-fun GuidePage() {
-    val navigator = LocalNavigator.current
-    var open by remember { mutableIntStateOf(0) }
-    Group("Pertanyaan", R.drawable.ic_help) {
-        questions.forEachIndexed { index, (title, answer) ->
-            LinkRow(title, if (open == index) answer else null, R.drawable.ic_help) { open = if (open == index) -1 else index }
-        }
-    }
-    Group("Masih bermasalah", R.drawable.ic_log) {
-        LinkRow("Cek izin", null, R.drawable.ic_shield) { navigator.open(Page.PERMISSIONS) }
-        LinkRow("Kirim laporan masalah", null, R.drawable.ic_log) { navigator.open(Page.LOG) }
     }
 }
 
