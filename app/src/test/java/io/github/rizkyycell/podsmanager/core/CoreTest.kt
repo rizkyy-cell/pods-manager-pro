@@ -563,4 +563,14 @@ class CoreTest {
         assertEquals(Tile(16, (monas.x * 65536).toInt(), (monas.y * 65536).toInt()), tiles.first())
         assertTrue(Mercator.visible(MapPoint(0.0, 0.0), 3, 256.0, 1000.0, 800.0).all { it.x >= 0 && it.y >= 0 })
     }
+
+    @Test
+    fun estimateIgnoresFlapping() {
+        val minute = 60_000L
+        val flapping = (0..20).map { Sample(it * 2 * minute, if (it % 2 == 0) 100 else 90, null, null) }
+        assertNull(HistoryMath.minutesLeft(flapping, 90, HistorySide.LEFT))
+        val recharged = listOf(100 to 0, 90 to 30, 80 to 60, 100 to 90, 90 to 120, 80 to 150)
+            .map { (value, at) -> Sample(at * minute, value, null, null) }
+        assertEquals(240, HistoryMath.minutesLeft(recharged, 80, HistorySide.LEFT))
+    }
 }

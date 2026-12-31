@@ -14,9 +14,10 @@ data class Sample(val time: Long, val left: Int?, val right: Int?, val case: Int
 }
 
 object HistoryMath {
-    private const val MAX_GAP = 30 * 60_000L
-    private const val MIN_DROP = 10
-    private const val MIN_TIME = 10 * 60_000L
+    private const val MAX_GAP = 60 * 60_000L
+    private const val MIN_DROP = 20
+    private const val RECHARGE = 20
+    private const val MIN_TIME = 30 * 60_000L
 
     fun buckets(samples: List<Sample>, now: Long, span: Long, count: Int, side: HistorySide? = null): List<Int?> {
         val result = arrayOfNulls<Int>(count)
@@ -35,15 +36,34 @@ object HistoryMath {
         if (current == null) return null
         var drop = 0
         var time = 0L
-        samples.zipWithNext { before, after ->
-            val from = before.of(side)
-            val to = after.of(side)
-            val gap = after.time - before.time
-            if (from != null && to != null && to <= from && gap in 1..MAX_GAP) {
-                drop += from - to
-                time += gap
+        var start = 0
+        var startTime = 0L
+        var low = 0
+        var lowTime = 0L
+        var lastTime = 0L
+        var open = false
+        fun close() {
+            if (open && start > low) {
+                drop += start - low
+                time += lowTime - startTime
             }
         }
+        samples.forEach { sample ->
+            val value = sample.of(side) ?: return@forEach
+            if (!open || sample.time - lastTime > MAX_GAP || value - low >= RECHARGE) {
+                close()
+                open = true
+                start = value
+                startTime = sample.time
+                low = value
+                lowTime = sample.time
+            } else if (value < low) {
+                low = value
+                lowTime = sample.time
+            }
+            lastTime = sample.time
+        }
+        close()
         if (drop < MIN_DROP || time < MIN_TIME) return null
         return (current.toLong() * time / drop / 60_000L).toInt()
     }

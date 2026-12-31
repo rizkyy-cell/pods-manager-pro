@@ -230,12 +230,12 @@ private fun BatteryCard(state: PodsState) {
                 }
             }
         } }
-        val left = HistoryMath.minutesLeft(samples, state.left.percent, HistorySide.LEFT)
-        val right = HistoryMath.minutesLeft(samples, state.right.percent, HistorySide.RIGHT)
+        val left = HistoryMath.minutesLeft(samples, state.left.percent.takeUnless { state.left.inCase == true || state.left.charging }, HistorySide.LEFT)
+        val right = HistoryMath.minutesLeft(samples, state.right.percent.takeUnless { state.right.inCase == true || state.right.charging }, HistorySide.RIGHT)
         val remaining = listOfNotNull(left, right).minOrNull()
         if (remaining != null && state.connected) {
             Text(
-                tr("Sekitar {0} lagi", duration(remaining)),
+                tr("Perkiraan habis dalam {0}", duration(remaining)),
                 color = palette.muted,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
