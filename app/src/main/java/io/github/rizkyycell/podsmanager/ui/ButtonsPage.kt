@@ -71,8 +71,7 @@ fun ButtonsPage() {
         }
     }
     Note(
-        "TWS sendiri yang menghitung ketukan lalu mengirim perintahnya. Tekan lama dan mode ANC ditangani TWS, " +
-            "jadi tidak bisa diubah dari aplikasi. Kalau musik terasa aneh, matikan fitur ini.",
+        "TWS sendiri yang menghitung ketukan lalu mengirim perintahnya. Tekan lama dan mode ANC ditangani TWS, jadi tidak bisa diubah dari aplikasi. Kalau musik terasa aneh, matikan fitur ini.",
     )
     choosing?.let { button ->
         ActionDialog(button, actions[button] ?: ButtonAction.DEFAULT, { choosing = null }) { action ->

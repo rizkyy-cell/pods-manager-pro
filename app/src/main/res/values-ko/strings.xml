@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_widget_edit">위젯 편집</string>
+    <string name="label_tile_battery">이어폰 배터리</string>
+    <string name="label_tile_popup">이어폰 팝업</string>
+    <string name="label_tile_ambient">배경음</string>
+    <string name="label_tile_noise">소음 모드</string>
+</resources>

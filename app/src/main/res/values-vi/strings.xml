@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_widget_edit">Sửa widget</string>
+    <string name="label_tile_battery">Pin tai nghe</string>
+    <string name="label_tile_popup">Popup tai nghe</string>
+    <string name="label_tile_ambient">Âm thanh nền</string>
+    <string name="label_tile_noise">Chế độ tiếng ồn</string>
+</resources>

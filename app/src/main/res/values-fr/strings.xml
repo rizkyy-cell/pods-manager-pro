@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_widget_edit">Modifier le widget</string>
+    <string name="label_tile_battery">Batterie</string>
+    <string name="label_tile_popup">Pop-up batterie</string>
+    <string name="label_tile_ambient">Son d\'ambiance</string>
+    <string name="label_tile_noise">Mode de bruit</string>
+</resources>

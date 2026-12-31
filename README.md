@@ -22,35 +22,38 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 - Riwayat per earbud dan case, dengan perkiraan sisa waktu
 
 **Popup**
-- Muncul sekali saat TWS tersambung atau case dibuka
+- Muncul saat TWS tersambung dan tiap case dibuka, dengan kalibrasi buka tutup
 - Gambar earbud dan case yang bergerak, putih atau hitam
 - Tema bawaan, tema buatan sendiri, stiker, dan video pembuka
-- Latar kaca, warna, foto, GIF, atau video, dengan blur
+- Latar kaca, warna, foto, GIF, atau video, dengan blur dan potong foto
 
 **Widget**
 - Cincin, bar, gambar, daftar, strip, minimal, musik, dan vinyl
-- Warna, foto, transparansi, dan baterai HP
+- Ukuran, warna teks dan baterai, sudut, foto, transparansi, dan pilihan isi
 - Tombol Control Center untuk baterai, popup, dan suara latar
 
 **Suara dan kontrol**
 - Equalizer 10 band, pustaka efek, simpan, bagikan, dan impor
-- Ganti fungsi tombol TWS saat musik diputar
+- Ubah fungsi tombol TWS saat musik diputar
+- Saat tersambung: cegah atau lanjutkan musik, batasi volume, bisukan notifikasi, buka aplikasi
 - Jeda dan lanjut musik otomatis, kalau TWS mengirim tanda dipakai
-- Suara latar, timer tidur, dan jeda saat tertidur
-- Dengar sekitar lewat mikrofon HP
-- Catatan paparan suara 7 hari
+- 15 suara latar (desis, hujan, alam, kota), timer tidur, dan jeda saat tertidur
+- Mikrofon HP ke TWS
+- Lama mendengarkan 7 hari
 - Notifikasi dan panggilan masuk dibacakan
-- Mode ANC lewat sambungan langsung (uji coba)
+- Peredam bising lewat sambungan langsung (uji coba)
 
 **Cari TWS**
 - Bunyikan earbud kiri, kanan, atau keduanya
 - Perkiraan jarak dari sinyal Bluetooth
 - Lokasi HP saat TWS terakhir tersambung
+- Daftar earbud terdekat
 
 **Lainnya**
 - Tema gelap, terang, atau mengikuti sistem, dengan warna aksen
 - Nama TWS bisa diganti di dalam aplikasi
-- Update dicek, diunduh, dan dipasang dari dalam aplikasi
+- 17 bahasa. Inggris lengkap, bahasa lain untuk menu utama dan sisanya memakai Inggris
+- Update dicek, diunduh, dan dipasang dari dalam aplikasi, bisa otomatis saat HP dicas
 
 ## Pasang
 
@@ -66,17 +69,18 @@ Butuh Android 8.0 atau lebih baru.
 | --- | --- |
 | Minibest M8 Pro ANC | Target utama, sedang diuji |
 | TWS lain yang kompatibel dengan AirPods | Seharusnya terbaca |
-| TWS biasa | Satu angka baterai, kalau dikirim ke Android |
+| TWS, headphone, dan headset Bluetooth lain | Satu angka baterai, kalau dikirim ke Android |
+| Headset kabel | Popup, equalizer, dan suara, tanpa baterai |
 
 Angka per earbud datang dari TWS dalam kelipatan 10%.
 
-TWS tidak terbaca? Buka **Setelan → Diagnosa → Salin**, lalu tempel di [Issue baru](https://github.com/rizkyy-cell/pods-manager-pro/issues/new).
+TWS tidak terbaca? Buka **Setelan → Laporan masalah → Salin**, lalu tempel di [Issue baru](https://github.com/rizkyy-cell/pods-manager-pro/issues/new).
 
 ## Privasi
 
 Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimpan kalau kamu menyalakannya.
 
-- Mikrofon hanya dipakai saat Dengar sekitar berjalan, dan suaranya tidak direkam.
+- Mikrofon hanya dipakai saat Mikrofon HP ke TWS berjalan, dan suaranya tidak direkam.
 - Akses notifikasi dipakai untuk membacakan notifikasi, info lagu, dan tombol TWS. Isi notifikasi hanya dibaca kalau kamu menyalakannya, dan tidak disimpan.
 
 Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
@@ -89,9 +93,15 @@ Internet hanya dipakai untuk mengecek dan mengunduh update dari GitHub.
 
 Butuh JDK 17 dan Android SDK 35.
 
+## Bantu terjemahan
+
+Teks ada di `app/src/main/assets/lang`. Kunci di sebelah kiri adalah teks Indonesia, nilainya terjemahan. Bagian seperti `{0}` jangan dihapus.
+
 ## Terima kasih
 
 Format data TWS dipelajari dari dokumentasi [LibrePods](https://github.com/kavishdevar/librepods) dan komunitas [CAPod](https://github.com/d4rken-org/capod).
+
+Rekaman suara latar berasal dari [Blanket](https://github.com/rafaelmardojai/blanket). Pembuat dan lisensinya ada di [CREDITS.md](docs/CREDITS.md).
 
 ## Lisensi
 

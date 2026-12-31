@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_widget_edit">Atur widget</string>
+    <string name="label_widget_wide">Baterai lebar</string>
+    <string name="label_widget_small">Baterai kecil</string>
+    <string name="label_widget_strip">Baterai strip</string>
+    <string name="label_widget_tiny">Baterai mini</string>
+    <string name="label_reader">Bacakan notifikasi</string>
+    <string name="label_tile_battery">Baterai TWS</string>
+    <string name="label_tile_popup">Popup TWS</string>
+    <string name="label_tile_ambient">Suara latar</string>
+    <string name="label_tile_noise">Mode suara TWS</string>
+</resources>

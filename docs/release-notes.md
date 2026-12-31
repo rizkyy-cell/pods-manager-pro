@@ -1,20 +1,23 @@
-Rombak besar: tampilan, popup, widget, dan suara.
+Perbaikan popup dan baterai, dukungan perangkat lain, dan banyak bahasa.
 
 **Diperbaiki**
-- Case yang masih dicolok tetap terbaca mengisi walau earbud di luar, dan tertulis penuh saat 100%
-- Angka earbud yang sempat turun salah pulih dalam sekitar 20 detik, bukan 1 menit lebih
+- Popup muncul tiap case dibuka dan tetap tampil saat case ditutup. Ada Kalibrasi buka case di tab Popup
+- Pemantauan lebih hemat baterai, dengan pilihan Hemat baterai atau Cepat
+- Posisi halaman tidak kembali ke atas setelah membuka menu
+- Suara latar berhenti saat TWS terputus dan jeda saat ada telepon
+- Kekuatan sinyal tidak macet di angka lama
+- Data lama diberi tanda di Beranda
+- Panduan mengikuti merek HP
 
 **Baru**
-- Sambutan pertama dan izin satu per satu, dengan penjelasan
-- Popup bergambar: case membuka, earbud bergerak, geser untuk menutup
-- Tema popup, buat tema sendiri, stiker, video pembuka, dan suara
-- Editor widget: cincin, bar, gambar, daftar, strip, minimal, musik, vinyl, dan baterai HP
-- Ganti fungsi tombol TWS dan tes tombol
-- Equalizer 10 band, 45 efek, simpan, bagikan, dan impor
-- Warna baterai: kuning mulai 20%, merah mulai 10%
-- Riwayat per earbud dan case
-- Navigasi baru dengan kaca blur, ikon, dan animasi
-- Gaya notifikasi, ikon status, dan pemutar musik di Beranda
+- Headphone, headset Bluetooth, dan headset kabel
+- Menu Saat tersambung: cegah atau lanjutkan musik, batasi volume, bisukan notifikasi, buka aplikasi
+- 17 bahasa
+- 12 rekaman suara latar: hujan, badai, petir, ombak, sungai, angin, kebun, kota, kafe, api unggun, kereta
+- Widget: pilih ukuran, isi, warna teks, warna baterai, dan sudut
+- Potong foto untuk popup dan widget
+- Daftar earbud terdekat
+- Update otomatis saat HP dicas, bawaannya mati
 
-**Dihapus**
-- Kamera, supaya aplikasi lebih ringan
+**Berubah**
+- Judul menu dibuat lebih jelas. Diagnosa menjadi Laporan masalah

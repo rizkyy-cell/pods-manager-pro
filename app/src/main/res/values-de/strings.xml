@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_widget_edit">Widget bearbeiten</string>
+    <string name="label_tile_battery">Ohrhörer-Akku</string>
+    <string name="label_tile_popup">Ohrhörer-Pop-up</string>
+    <string name="label_tile_ambient">Hintergrundklang</string>
+    <string name="label_tile_noise">Geräuschmodus</string>
+</resources>

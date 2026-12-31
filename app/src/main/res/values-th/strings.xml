@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_widget_edit">แก้ไขวิดเจ็ต</string>
+    <string name="label_tile_battery">แบตหูฟัง</string>
+    <string name="label_tile_popup">ป๊อปอัปหูฟัง</string>
+    <string name="label_tile_ambient">เสียงพื้นหลัง</string>
+    <string name="label_tile_noise">โหมดเสียงรบกวน</string>
+</resources>
