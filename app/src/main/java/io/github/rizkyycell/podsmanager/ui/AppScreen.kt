@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -190,7 +191,7 @@ fun AppScreen() {
                                 layer,
                                 pager.currentPage + pager.currentPageOffsetFraction,
                                 pager.targetPage,
-                                Modifier.align(Alignment.BottomCenter).spot(Spot.MENU),
+                                Modifier.align(Alignment.BottomCenter),
                             ) { scope.launch { pager.animateScrollToPage(it) } }
                         }
                     }
@@ -233,6 +234,7 @@ private fun NavigationBar(layer: GraphicsLayer, place: Float, target: Int, modif
     val palette = LocalPalette.current
     val labelSize = with(LocalDensity.current) { 11.dp.toSp() }
     var origin by remember { mutableStateOf(Offset.Zero) }
+    val guide = LocalGuide.current
     val blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     Box(
         modifier
@@ -240,7 +242,10 @@ private fun NavigationBar(layer: GraphicsLayer, place: Float, target: Int, modif
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .fillMaxWidth()
             .height(66.dp)
-            .onGloballyPositioned { origin = it.positionInRoot() }
+            .onGloballyPositioned {
+                origin = it.positionInRoot()
+                guide?.places?.set(Spot.MENU, it.boundsInRoot())
+            }
             .clip(CircleShape)
             .border(1.dp, palette.line, CircleShape),
     ) {
