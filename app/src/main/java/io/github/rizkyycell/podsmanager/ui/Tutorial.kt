@@ -126,20 +126,21 @@ fun Tutorial(guide: Guide, navigator: Navigator, onDone: () -> Unit) {
         navigator.show(Tab.HOME)
         onDone()
     }
-    var found by remember { mutableStateOf<Rect?>(null) }
+    var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(index) {
         guide.active = null
-        found = null
         if (lesson.page != null) navigator.open(lesson.page) else navigator.show(lesson.tab)
         delay(200)
         guide.active = lesson.spot
+    }
+    LaunchedEffect(Unit) {
         while (true) {
-            found = guide.area(lesson.spot)
             delay(60)
+            tick++
         }
     }
     key(guide.active) { BackHandler { if (index > 0) index-- else finish() } }
-    val seen = found
+    val seen = remember(index, tick) { guide.area(lesson.spot) }
     BoxWithConstraints(
         Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
