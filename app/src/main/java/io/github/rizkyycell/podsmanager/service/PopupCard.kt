@@ -28,7 +28,9 @@ import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.art.ArtView
 import io.github.rizkyycell.podsmanager.art.BatteryPaint
 import io.github.rizkyycell.podsmanager.art.BatteryView
+import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
 import io.github.rizkyycell.podsmanager.data.PodsState
@@ -81,8 +83,8 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
     fun start() {
         batteries.forEach { it.start() }
         spinning.forEach { it.spin() }
-        val box = lid ?: return
-        box.open()
+        lid?.open()
+        if (lid == null && state.kind == DeviceKind.TWS) return
         if (!ValueAnimator.areAnimatorsEnabled()) return
         buds.forEachIndexed { index, view ->
             view.translationY = dp(34).toFloat()
@@ -204,7 +206,7 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
         gravity = Gravity.BOTTOM
         setPadding(dp(18), dp(20), dp(18), dp(20))
         addView(label(state.shownName ?: "TWS", 19f, tints.text, true).apply { gravity = Gravity.CENTER }, wide())
-        val status = label(if (state.connected) "Tersambung" else "Terputus", 13f, tints.muted, false)
+        val status = label(tr(if (state.connected) "Tersambung" else "Terputus"), 13f, tints.muted, false)
         addView(status.apply { gravity = Gravity.CENTER }, wide())
         val photo = settings.podsPhoto && MediaFiles.exists(context, MediaSlot.PODS)
         if (photo) {
@@ -223,12 +225,13 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
             gravity = Gravity.BOTTOM
             setPadding(0, dp(14), 0, 0)
         }
-        if (state.hasPods || state.single == null) {
+        val solo = state.solo
+        if (solo == null) {
             row.addView(column("L", state.left, if (photo) null else bud(false)), weight(1f))
             row.addView(column("R", state.right, if (photo) null else bud(true)), weight(1f))
-            row.addView(column("Case", state.case, if (photo) null else box()), weight(1.35f))
+            row.addView(column(tr("Case"), state.case, if (photo) null else box()), weight(1.35f))
         } else {
-            row.addView(column("TWS", PodLevel(state.single), if (photo) null else box()), weight(1f))
+            row.addView(column("", solo, if (photo) null else soloPicture()), weight(1f))
         }
         addView(row, wide())
     }
@@ -250,6 +253,13 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
         else -> ArtView(context, settings.art, ArtKind.CASE)
     }
 
+    private fun soloPicture(): View {
+        if (state.kind == DeviceKind.TWS) return box()
+        val view = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(state.kind))
+        buds.add(view)
+        return view
+    }
+
     private fun sticker(slot: MediaSlot): View? {
         if (slot.name !in settings.stickers || !MediaFiles.exists(context, slot)) return null
         return ImageView(context).apply {
@@ -265,16 +275,17 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
         if (picture != null) {
             addView(picture, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)))
         }
+        if (state.wired) return@apply
         val tone = BatteryPaint.color(level, dark, tints.good)
         val battery = BatteryView(context, level, tone, tints.track).also { batteries.add(it) }
         addView(battery, LinearLayout.LayoutParams(dp(36), dp(17)).apply { topMargin = dp(12) })
         val value = level.percent?.let { "$it%" } ?: "–"
         val low = tone != tints.good
         addView(
-            label("$name $value", 14f, if (low) tone else tints.text, true).apply {
+            label("$name $value".trim(), 14f, if (low) tone else tints.text, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(6), 0, 0)
-                contentDescription = "$name $value" + if (level.charging) ", mengisi daya" else ""
+                contentDescription = "$name $value" + if (level.charging) ", " + tr("Mengisi daya") else ""
             },
         )
     }
@@ -282,13 +293,14 @@ class PopupCard(context: Context, private val state: PodsState, private val sett
     private fun compactContent(): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(16), dp(12), dp(18), dp(12))
-        val picture = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.CASE)
+        val picture = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(state.kind))
         addView(picture, LinearLayout.LayoutParams(dp(44), dp(36)).apply { rightMargin = dp(10) })
         addView(label(state.shownName ?: "TWS", 15f, tints.text, true), weight(1f))
-        val parts = if (state.hasPods) {
-            listOf("L" to state.left, "R" to state.right, "Case" to state.case).filter { it.second.percent != null }
-        } else {
-            listOf("" to PodLevel(state.single))
+        val solo = state.solo
+        val parts = when {
+            state.wired -> emptyList()
+            solo != null -> listOf("" to solo)
+            else -> listOf("L" to state.left, "R" to state.right, tr("Case") to state.case).filter { it.second.percent != null }
         }
         parts.forEach { (name, level) ->
             val tone = BatteryPaint.color(level, dark, tints.good)

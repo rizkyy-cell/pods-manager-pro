@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.update.Release
 import io.github.rizkyycell.podsmanager.update.UpdateState
 import io.github.rizkyycell.podsmanager.update.Updater
@@ -56,9 +57,9 @@ fun UpdateDialog() {
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Update tersedia", color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Update tersedia"), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "Versi ${release.version} · ${"%.1f".format(release.size / 1_048_576f)} MB",
+                tr("Versi {0}", release.version) + " · ${"%.1f".format(release.size / 1_048_576f)} MB",
                 color = palette.muted,
                 fontSize = 14.sp,
             )
@@ -79,9 +80,9 @@ fun UpdateDialog() {
                         color = palette.solid,
                         trackColor = palette.glass,
                     )
-                    Text("Mengunduh ${(current.progress * 100).toInt()}%", color = palette.muted, fontSize = 14.sp)
+                    Text(tr("Mengunduh {0}%", (current.progress * 100).toInt()), color = palette.muted, fontSize = 14.sp)
                 }
-                is UpdateState.Installing -> Text("Memasang update", color = palette.muted, fontSize = 14.sp)
+                is UpdateState.Installing -> Text(tr("Memasang update"), color = palette.muted, fontSize = 14.sp)
                 else -> {
                     if (current is UpdateState.Failed) {
                         Text(current.message, color = palette.text, fontSize = 14.sp)
@@ -89,7 +90,7 @@ fun UpdateDialog() {
                     val allowed = Updater.canInstall(context)
                     if (!allowed) {
                         Text(
-                            "Izinkan pemasangan dari aplikasi ini sekali saja, lalu kembali ke sini.",
+                            tr("Izinkan pemasangan dari aplikasi ini sekali saja, lalu kembali ke sini."),
                             color = palette.muted,
                             fontSize = 14.sp,
                         )
@@ -98,7 +99,7 @@ fun UpdateDialog() {
                         if (Updater.canInstall(context)) Updater.install(context, release) else openInstallSettings(context)
                     }
                     TextButton(onClick = close, modifier = Modifier.fillMaxWidth()) {
-                        Text("Nanti", color = palette.muted)
+                        Text(tr("Nanti"), color = palette.muted)
                     }
                 }
             }

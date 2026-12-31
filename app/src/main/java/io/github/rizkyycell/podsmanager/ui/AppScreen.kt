@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -69,9 +70,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.tr
 import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
@@ -86,17 +89,20 @@ enum class Page(val title: String, @DrawableRes val icon: Int) {
     THEMES("Tema popup", R.drawable.ic_theme),
     WIDGETS("Widget", R.drawable.ic_widget),
     BUTTONS("Tombol TWS", R.drawable.ic_button),
+    CONNECT("Saat tersambung", R.drawable.ic_automatic),
     EQUALIZER("Equalizer", R.drawable.ic_eq),
     AMBIENT("Suara latar", R.drawable.ic_moon),
-    ANNOUNCE("Bacakan", R.drawable.ic_speak),
-    LISTEN("Dengar sekitar", R.drawable.ic_mic),
+    ANNOUNCE("Bacakan suara", R.drawable.ic_speak),
+    LISTEN("Mikrofon HP ke TWS", R.drawable.ic_mic),
     HISTORY("Riwayat baterai", R.drawable.ic_history),
     DEVICES("Perangkat", R.drawable.ic_device),
+    NEARBY("Earbud terdekat", R.drawable.ic_find),
+    LID("Kalibrasi buka case", R.drawable.ic_case),
     NOTICE("Notifikasi", R.drawable.ic_bell),
     ALERTS("Peringatan", R.drawable.ic_battery),
     PERMISSIONS("Izin aplikasi", R.drawable.ic_shield),
     GUIDE("Bantuan", R.drawable.ic_help),
-    LOG("Diagnosa", R.drawable.ic_log),
+    LOG("Laporan masalah", R.drawable.ic_log),
 }
 
 class Navigator(val open: (Page) -> Unit, val show: (Tab) -> Unit)
@@ -106,6 +112,11 @@ val LocalNavigator = staticCompositionLocalOf { Navigator({}, {}) }
 @Composable
 fun AppScreen() {
     var page by rememberSaveable { mutableStateOf<Page?>(null) }
+    val memory = rememberSaveableStateHolder()
+    val close = {
+        page?.let { memory.removeState(it.name) }
+        page = null
+    }
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
     val navigator = remember {
@@ -131,41 +142,43 @@ fun AppScreen() {
                 },
                 label = "halaman",
             ) { current ->
-                if (current != null) {
-                    SubPage(current) { page = null }
-                } else {
-                    Box(Modifier.fillMaxSize()) {
-                        HorizontalPager(
-                            pager,
-                            Modifier.fillMaxSize().drawWithContent {
-                                layer.record { this@drawWithContent.drawContent() }
-                                drawLayer(layer)
-                            },
-                        ) { index ->
-                            Column(
-                                Modifier
-                                    .fillMaxSize()
-                                    .statusBarsPadding()
-                                    .verticalScroll(rememberScrollState())
-                                    .navigationBarsPadding()
-                                    .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 112.dp),
-                                verticalArrangement = Arrangement.spacedBy(24.dp),
-                            ) {
-                                when (Tab.entries[index]) {
-                                    Tab.HOME -> HomeTab()
-                                    Tab.POPUP -> PopupTab()
-                                    Tab.SOUND -> SoundTab()
-                                    Tab.FIND -> FindTab()
-                                    Tab.SETTINGS -> SettingsTab()
+                memory.SaveableStateProvider(current?.name ?: "utama") {
+                    if (current != null) {
+                        SubPage(current, close)
+                    } else {
+                        Box(Modifier.fillMaxSize()) {
+                            HorizontalPager(
+                                pager,
+                                Modifier.fillMaxSize().drawWithContent {
+                                    layer.record { this@drawWithContent.drawContent() }
+                                    drawLayer(layer)
+                                },
+                            ) { index ->
+                                Column(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .statusBarsPadding()
+                                        .verticalScroll(rememberScrollState())
+                                        .navigationBarsPadding()
+                                        .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 112.dp),
+                                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    when (Tab.entries[index]) {
+                                        Tab.HOME -> HomeTab()
+                                        Tab.POPUP -> PopupTab()
+                                        Tab.SOUND -> SoundTab()
+                                        Tab.FIND -> FindTab()
+                                        Tab.SETTINGS -> SettingsTab()
+                                    }
                                 }
                             }
+                            NavigationBar(
+                                layer,
+                                pager.currentPage + pager.currentPageOffsetFraction,
+                                pager.targetPage,
+                                Modifier.align(Alignment.BottomCenter),
+                            ) { scope.launch { pager.animateScrollToPage(it) } }
                         }
-                        NavigationBar(
-                            layer,
-                            pager.currentPage + pager.currentPageOffsetFraction,
-                            pager.targetPage,
-                            Modifier.align(Alignment.BottomCenter),
-                        ) { scope.launch { pager.animateScrollToPage(it) } }
                     }
                 }
             }
@@ -256,7 +269,7 @@ private fun NavigationBar(layer: GraphicsLayer, place: Float, target: Int, modif
                             },
                             tint,
                         )
-                        Text(item.label, color = tint, fontSize = labelSize, maxLines = 1, softWrap = false)
+                        Text(tr(item.label), color = tint, fontSize = labelSize, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -267,11 +280,14 @@ private fun NavigationBar(layer: GraphicsLayer, place: Float, target: Int, modif
 @Composable
 private fun SubPage(page: Page, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    PageFrame(page.title, page.icon, onBack) {
+    PageFrame(tr(page.title), page.icon, onBack) {
         when (page) {
             Page.THEMES -> ThemesPage()
             Page.WIDGETS -> WidgetsPage()
             Page.BUTTONS -> ButtonsPage()
+            Page.CONNECT -> ConnectPage()
+            Page.NEARBY -> NearbyPage()
+            Page.LID -> LidPage()
             Page.EQUALIZER -> EqualizerPage()
             Page.AMBIENT -> AmbientPage()
             Page.ANNOUNCE -> AnnouncePage()
@@ -303,11 +319,11 @@ fun PageFrame(title: String, @DrawableRes icon: Int, onBack: () -> Unit, content
                     .clip(CircleShape)
                     .background(palette.glass)
                     .border(1.dp, palette.line, CircleShape)
-                    .semantics { contentDescription = "Kembali" },
+                    .semantics { contentDescription = tr("Kembali") },
                 contentAlignment = Alignment.Center,
-            ) { Icon(painterResource(R.drawable.ic_back), null, Modifier.size(22.dp), palette.text) }
+            ) { Icon(painterResource(R.drawable.ic_back), null, Modifier.size(22.dp).mirrored(), palette.text) }
             Icon(painterResource(icon), null, Modifier.size(24.dp), palette.text)
-            Text(title, color = palette.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr(title), color = palette.text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
         }
         Column(
             Modifier

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Apps
 import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -72,7 +73,7 @@ fun PlayerCard() {
         ) {
             val cover = playing.cover
             if (cover != null) {
-                Image(cover.asImageBitmap(), "Sampul lagu", Modifier.size(54.dp), contentScale = ContentScale.Crop)
+                Image(cover.asImageBitmap(), tr("Sampul lagu"), Modifier.size(54.dp), contentScale = ContentScale.Crop)
             } else {
                 Icon(painterResource(R.drawable.ic_music), null, Modifier.size(24.dp), palette.muted)
             }
@@ -97,7 +98,7 @@ fun PlayerCard() {
 @Composable
 fun RoundButton(@DrawableRes icon: Int, name: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(42.dp).pressable(onClick).clip(CircleShape).semantics { contentDescription = name },
+        Modifier.size(42.dp).pressable(onClick).clip(CircleShape).semantics { contentDescription = tr(name) },
         contentAlignment = Alignment.Center,
     ) { Icon(painterResource(icon), null, Modifier.size(22.dp), LocalPalette.current.text) }
 }

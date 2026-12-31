@@ -1,6 +1,7 @@
 package io.github.rizkyycell.podsmanager.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
@@ -55,7 +57,7 @@ fun PopupTab() {
     PageTitle("Popup", R.drawable.ic_popup, "Muncul saat TWS tersambung atau case dibuka")
     PopupSample(settings)
     Group("Utama", R.drawable.ic_popup) {
-        SwitchRow("Popup baterai", "Muncul sekali, tidak berulang", settings.popup) { value ->
+        SwitchRow("Popup baterai", "Muncul tiap case dibuka", settings.popup) { value ->
             Prefs.update { it.copy(popup = value) }
         }
         if (settings.popup && !overlay) {
@@ -88,6 +90,7 @@ fun PopupTab() {
         SwitchRow("Getar", null, settings.popupVibrate) { value -> Prefs.update { it.copy(popupVibrate = value) } }
     }
     Group("Kapan muncul", R.drawable.ic_history) {
+        LinkRow("Kalibrasi buka case", "Kalau popup jarang atau salah waktu muncul", R.drawable.ic_case) { navigator.open(Page.LID) }
         SwitchRow("Saat tersambung", "Kalau mati, hanya saat case dibuka", settings.popupConnect) { value ->
             Prefs.update { it.copy(popupConnect = value) }
         }
@@ -99,12 +102,12 @@ fun PopupTab() {
         }
         Chips(
             "Lama tampil",
-            listOf(3 to "3 dtk", 5 to "5 dtk", 10 to "10 dtk", 15 to "15 dtk", 20 to "20 dtk", 0 to "Tetap"),
+            listOf(3, 5, 10, 15, 20).map { it to seconds(it) } + (0 to "Tetap"),
             settings.popupSeconds,
         ) { value -> Prefs.update { it.copy(popupSeconds = value) } }
         Choice(
             "Jeda antar popup",
-            listOf(10 to "10 dtk", 30 to "30 dtk", 60 to "1 mnt", 300 to "5 mnt"),
+            listOf(3, 5, 10, 30).map { it to seconds(it) } + (60 to minutes(1)),
             settings.popupCooldown,
         ) { value -> Prefs.update { it.copy(popupCooldown = value) } }
         Choice("Jarak TWS ke HP", PopupRange.entries.map { it to it.label }, settings.popupRange) { value ->
@@ -124,14 +127,14 @@ fun rememberPopupPreview(): () -> Unit {
     DisposableEffect(Unit) { onDispose { popup.hide() } }
     return {
         val state = PodsRepository.state.value
-        popup.show(if (state.hasData) state else popupSample, Prefs.settings.value)
+        popup.show(if (state.ready) state else popupSample, Prefs.settings.value)
     }
 }
 
 @Composable
 fun PopupSample(settings: Settings) {
     val state by PodsRepository.state.collectAsStateWithLifecycle()
-    val shown = if (state.hasPods) state.copy(rssi = null, updatedAt = null) else popupSample
+    val shown = if (state.hasPods || state.wired) state.copy(rssi = null, updatedAt = null) else popupSample
     val look = settings.copy(popup = true, popupSeconds = 0, popupCooldown = 0, eqBands = emptyList(), popupVibrate = false)
     key(look, shown) {
         AndroidView({ PopupCard(it, shown, look).apply { start() } }, Modifier.fillMaxWidth(), onRelease = { it.release() })
@@ -139,14 +142,32 @@ fun PopupSample(settings: Settings) {
 }
 
 @Composable
-fun rememberMediaPicker(slot: MediaSlot, onDone: () -> Unit): (video: Boolean) -> Unit {
+fun rememberMediaPicker(slot: MediaSlot, ratio: Float? = null, onDone: () -> Unit): (video: Boolean) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var cropping by remember { mutableStateOf<Bitmap?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             scope.launch {
+                val image = if (ratio == null) null else withContext(Dispatchers.IO) {
+                    if (MediaFiles.moving(context, uri)) null else MediaFiles.photo(context, uri)
+                }
+                if (image != null) {
+                    cropping = image
+                    return@launch
+                }
                 val error = save(context.applicationContext, uri, slot)
                 if (error == null) onDone() else Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val image = cropping
+    if (image != null && ratio != null) {
+        CropDialog(image, ratio, { cropping = null }) { result ->
+            cropping = null
+            scope.launch {
+                withContext(Dispatchers.IO) { MediaFiles.store(context, result, MediaFiles.file(context, slot)) }
+                onDone()
             }
         }
     }
@@ -163,7 +184,7 @@ fun rememberMediaPicker(slot: MediaSlot, onDone: () -> Unit): (video: Boolean) -
 private suspend fun save(context: Context, uri: Uri, slot: MediaSlot): String? = withContext(Dispatchers.IO) {
     runCatching { MediaFiles.import(context, uri, slot) }
         .exceptionOrNull()
-        ?.let { it.message ?: "File tidak bisa dipakai" }
+        ?.let { it.message ?: tr("File tidak bisa dipakai") }
 }
 
 val popupColors = listOf(
@@ -178,7 +199,7 @@ val popupColors = listOf(
 
 val popupSample = PodsState(
     connected = true,
-    deviceName = "Contoh TWS",
+    deviceName = "TWS",
     left = PodLevel(80),
     right = PodLevel(20),
     case = PodLevel(60, charging = true),

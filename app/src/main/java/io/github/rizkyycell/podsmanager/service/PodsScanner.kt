@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.SystemClock
 import io.github.rizkyycell.podsmanager.core.ProximityParser
 import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.data.ServiceStatus
 
 @SuppressLint("MissingPermission")
 class PodsScanner(
@@ -29,6 +30,7 @@ class PodsScanner(
         override fun onBatchScanResults(results: List<ScanResult>) = results.forEach { deliver(it) }
 
         override fun onScanFailed(errorCode: Int) {
+            ServiceStatus.scanError = "kode $errorCode"
             PodsRepository.log("scan gagal, kode $errorCode")
             active = null
             handler.removeCallbacks(applyTask)
@@ -74,9 +76,13 @@ class PodsScanner(
         runCatching { scanner.startScan(listOf(filter), settings, callback) }
             .onSuccess {
                 active = mode
+                ServiceStatus.scanError = null
                 handler.postDelayed(renewTask, RENEW_EVERY)
             }
-            .onFailure { PodsRepository.log("scan ditolak: ${it.message}") }
+            .onFailure {
+                ServiceStatus.scanError = it.message
+                PodsRepository.log("scan ditolak: ${it.message}")
+            }
     }
 
     private fun renew() {
@@ -93,6 +99,6 @@ class PodsScanner(
     private companion object {
         const val MIN_RESTART = 7_000L
         const val RETRY_DELAY = 15_000L
-        const val RENEW_EVERY = 15 * 60_000L
+        const val RENEW_EVERY = 270_000L
     }
 }

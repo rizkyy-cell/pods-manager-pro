@@ -37,6 +37,12 @@ data class WidgetLook(
     val end: Int = 0xFF1C1C20.toInt(),
     val photo: String? = null,
     val opacity: Int = 100,
+    val ink: Int = 0,
+    val bar: Int = 0,
+    val corner: Int = 24,
+    val left: Boolean = true,
+    val right: Boolean = true,
+    val case: Boolean = true,
 )
 
 object WidgetStore {
@@ -76,6 +82,12 @@ object WidgetStore {
             .put("end", look.end)
             .put("photo", look.photo.orEmpty())
             .put("opacity", look.opacity)
+            .put("ink", look.ink)
+            .put("bar", look.bar)
+            .put("corner", look.corner)
+            .put("left", look.left)
+            .put("right", look.right)
+            .put("case", look.case)
         store.edit().putString(key, item.toString()).apply()
     }
 
@@ -92,6 +104,12 @@ object WidgetStore {
             end = item.getInt("end"),
             photo = item.getString("photo").ifEmpty { null },
             opacity = item.getInt("opacity"),
+            ink = item.optInt("ink", 0),
+            bar = item.optInt("bar", 0),
+            corner = item.optInt("corner", 24),
+            left = item.optBoolean("left", true),
+            right = item.optBoolean("right", true),
+            case = item.optBoolean("case", true),
         )
     }.getOrNull()
 }

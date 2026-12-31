@@ -25,6 +25,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -42,10 +45,18 @@ import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.BatteryTracker
 import io.github.rizkyycell.podsmanager.core.BeaconSelector
 import io.github.rizkyycell.podsmanager.core.ButtonAction
+import io.github.rizkyycell.podsmanager.core.DeviceKind
+import io.github.rizkyycell.podsmanager.core.Devices
+import io.github.rizkyycell.podsmanager.core.LidCalibration
+import io.github.rizkyycell.podsmanager.core.LidMode
+import io.github.rizkyycell.podsmanager.core.LidSample
 import io.github.rizkyycell.podsmanager.core.PodsReading
 import io.github.rizkyycell.podsmanager.core.PopupGate
 import io.github.rizkyycell.podsmanager.core.ProximityParser
 import io.github.rizkyycell.podsmanager.core.Sample
+import io.github.rizkyycell.podsmanager.core.ScanPace
+import io.github.rizkyycell.podsmanager.core.scanPace
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.HistoryStore
 import io.github.rizkyycell.podsmanager.data.LastPlace
@@ -54,6 +65,7 @@ import io.github.rizkyycell.podsmanager.data.NoticeStyle
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.PodsState
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.data.ServiceStatus
 import io.github.rizkyycell.podsmanager.data.Snapshot
 import io.github.rizkyycell.podsmanager.data.StatusIcon
 import io.github.rizkyycell.podsmanager.data.ThemeMode
@@ -61,6 +73,7 @@ import io.github.rizkyycell.podsmanager.data.WidgetLook
 import io.github.rizkyycell.podsmanager.data.WidgetStyle
 import io.github.rizkyycell.podsmanager.system.BatteryWidget
 import io.github.rizkyycell.podsmanager.system.WidgetPainter
+import io.github.rizkyycell.podsmanager.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -76,8 +89,15 @@ class PodsService : Service() {
     private val tracker = BatteryTracker()
     private val gate = PopupGate()
     private val refreshTask = Runnable { refreshConnection() }
-    private val fallbackTask = Runnable { tryPopup() }
+    private val fallbackTask = Runnable {
+        val state = PodsRepository.state.value
+        if (state.connected && !state.hasPods && state.single != null) automation?.onReading(state)
+        tryPopup()
+    }
     private val calmTask = Runnable { updateScan() }
+    private val silentTask = Runnable { PodsRepository.silent() }
+    private val burstTask = Runnable { burst(true) }
+    private val burstEnd = Runnable { burst(false) }
     private val effects = SoundEffects()
     private val link = DirectLink(handler, ::onDirectReading)
     private var linkWanted = false
@@ -98,6 +118,21 @@ class PodsService : Service() {
     private var lastSummary: String? = null
     private val loggedAt = HashMap<String, Long>()
     private var ready = false
+    private var pace = ScanPace.OFF
+    private var lastReading: PodsReading? = null
+    private var readAt = 0L
+    private var inCase = false
+    private var plugged = false
+    private var wired: String? = null
+    private var wiredActive: String? = null
+    private var wiredKnown = false
+    private val busy: Boolean get() = target != null || wiredActive != null
+
+    private val outputs = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = refreshWired()
+
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = refreshWired()
+    }
 
     private val profileListener = object : BluetoothProfile.ServiceListener {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
@@ -106,6 +141,7 @@ class PodsService : Service() {
                 BluetoothProfile.HEADSET -> headset = proxy
             }
             refreshConnection()
+            if (!busy) automation?.releaseQuiet()
         }
 
         override fun onServiceDisconnected(profile: Int) {
@@ -133,8 +169,9 @@ class PodsService : Service() {
                 )
                 ACTION_BATTERY -> onHeadsetBattery(intent)
                 Intent.ACTION_BATTERY_CHANGED -> {
-                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 2 +
-                        if (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0) 1 else 0
+                    plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                    if (plugged && !busy) Updater.auto(this@PodsService)
+                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 2 + if (plugged) 1 else 0
                     if (level != phonePercent) {
                         phonePercent = level
                         BatteryWidget.refresh(this@PodsService)
@@ -158,6 +195,7 @@ class PodsService : Service() {
             return
         }
         ready = true
+        ServiceStatus.running = true
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         popup = PopupWindow(this)
         buttons = ButtonRemap(this, ::onButton)
@@ -168,14 +206,16 @@ class PodsService : Service() {
         adapter?.let { scanner = PodsScanner(it, handler, ::onBeacon) }
         registerEvents()
         openProfiles()
+        getSystemService(AudioManager::class.java).registerAudioDeviceCallback(outputs, handler)
         scope.launch { PodsRepository.state.collect { onState(it) } }
         scope.launch { PodsRepository.uiVisible.collect { updateScan() } }
         scope.launch {
             Prefs.settings.collect {
                 gate.cooldown = it.popupCooldown * 1_000L
                 refreshConnection()
-                effects.apply(it, target != null)
-                listening?.update(target != null)
+                target?.let { device -> PodsRepository.kind(kindOf(device, PodsRepository.state.value.model)) }
+                effects.apply(it, busy)
+                listening?.update(busy)
                 updateButtons()
                 lastText = null
                 showNotification(PodsRepository.state.value)
@@ -218,6 +258,10 @@ class PodsService : Service() {
         handler.removeCallbacksAndMessages(null)
         if (ready) {
             runCatching { unregisterReceiver(receiver) }
+            getSystemService(AudioManager::class.java).unregisterAudioDeviceCallback(outputs)
+            automation?.releaseQuiet()
+            ServiceStatus.running = false
+            ServiceStatus.pace = ScanPace.OFF
             scanner?.setMode(null)
             popup?.hide()
             buttons?.close()
@@ -283,12 +327,14 @@ class PodsService : Service() {
         val devices = listOfNotNull(a2dp, headset)
             .flatMap { proxy -> runCatching { proxy.connectedDevices }.getOrNull().orEmpty() }
             .distinctBy { it.address }
+        ServiceStatus.devices = devices.map { Access.displayName(it) }
         val chosen = Prefs.settings.value.deviceAddress
         val next = when {
             chosen != null -> devices.firstOrNull { it.address == chosen }
             else -> devices.firstOrNull { it.address == target?.address } ?: devices.firstOrNull()
         }
         if (next?.address == target?.address) {
+            syncWired()
             updateScan()
             return
         }
@@ -299,20 +345,24 @@ class PodsService : Service() {
         selector.reset()
         tracker.reset()
         loggedAt.clear()
+        lastReading = null
+        inCase = false
+        handler.removeCallbacks(silentTask)
         if (next == null) {
             gate.onDisconnected(now)
             automation?.onDisconnected()
             FindSound.stop()
+            AmbientPlayer.stop()
             previous?.let { LastPlace.capture(this, Access.displayName(it)) }
             PodsRepository.disconnected()
             PodsRepository.log("terputus")
-            popup?.hide()
         } else {
             connectedAt = now
+            wiredActive = null
             gate.onConnected(now, Prefs.settings.value.popupConnect)
             automation?.onConnected()
             val name = Access.displayName(next)
-            PodsRepository.connected(next.address, name)
+            PodsRepository.connected(next.address, name, kindOf(next, null))
             PodsRepository.log("tersambung ke $name")
             readHeadsetBattery(next)
             LastPlace.capture(this, name)
@@ -320,30 +370,102 @@ class PodsService : Service() {
             handler.removeCallbacks(calmTask)
             handler.postDelayed(calmTask, FAST_PERIOD)
         }
-        effects.apply(Prefs.settings.value, next != null)
-        listening?.update(next != null)
-        updateButtons()
+        applyAudio()
         if (next == null) LiveListen.stop()
+        syncWired()
         updateLink()
         updateScan()
+    }
+
+    private fun applyAudio() {
+        effects.apply(Prefs.settings.value, busy)
+        listening?.update(busy)
+        updateButtons()
+    }
+
+    private fun kindOf(device: BluetoothDevice, model: Int?): DeviceKind =
+        Devices.chosen(Prefs.settings.value.kinds, device.address)
+            ?: Devices.detect(Access.displayName(device), runCatching { device.bluetoothClass?.deviceClass }.getOrNull(), model)
+
+    private fun refreshWired() {
+        val found = getSystemService(AudioManager::class.java)
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .firstOrNull { it.type in WIRED_TYPES }
+        val name = when {
+            found == null -> null
+            found.type == AudioDeviceInfo.TYPE_USB_HEADSET -> found.productName?.toString()?.ifBlank { null } ?: DeviceKind.WIRED.label
+            else -> DeviceKind.WIRED.label
+        }
+        val first = !wiredKnown
+        wiredKnown = true
+        if (name == wired) return
+        wired = name
+        syncWired(quiet = first)
+    }
+
+    private fun syncWired(quiet: Boolean = false) {
+        val wanted = if (target == null) wired else null
+        if (wanted == wiredActive) return
+        wiredActive = wanted
+        val now = SystemClock.elapsedRealtime()
+        if (wanted != null) {
+            PodsRepository.connected(WIRED_ADDRESS, wanted, DeviceKind.WIRED)
+            PodsRepository.log("kabel dicolok: $wanted")
+            automation?.onConnected()
+            automation?.greet(PodsRepository.state.value)
+            if (!quiet && Prefs.settings.value.popupConnect) {
+                gate.onConnected(now)
+                tryPopup()
+            }
+        } else if (target == null) {
+            PodsRepository.disconnected()
+            PodsRepository.log("kabel dicabut")
+            automation?.onDisconnected()
+            gate.onDisconnected(now)
+            AmbientPlayer.stop()
+            Snapshot.init(this)
+        }
+        applyAudio()
     }
 
     private fun updateScan() {
         val enabled = adapter?.isEnabled == true
         val fresh = SystemClock.elapsedRealtime() - connectedAt < FAST_PERIOD
-        scanner?.setMode(
-            when {
-                target == null || !enabled -> null
-                screenOn && (PodsRepository.uiVisible.value || fresh) -> ScanSettings.SCAN_MODE_LOW_LATENCY
-                screenOn -> ScanSettings.SCAN_MODE_BALANCED
-                else -> ScanSettings.SCAN_MODE_LOW_POWER
-            },
+        val settings = Prefs.settings.value
+        val next = scanPace(
+            active = target != null && enabled,
+            screenOn = screenOn,
+            visible = PodsRepository.uiVisible.value,
+            fresh = fresh,
+            inCase = inCase,
+            saver = settings.saver,
+            needsWear = settings.autoPause && PodsRepository.state.value.earSeen,
         )
+        if (next == pace) return
+        pace = next
+        ServiceStatus.pace = next
+        gate.resume()
+        handler.removeCallbacks(burstTask)
+        handler.removeCallbacks(burstEnd)
+        when (next) {
+            ScanPace.OFF -> scanner?.setMode(null)
+            ScanPace.BURST -> burst(false)
+            ScanPace.LOW -> scanner?.setMode(ScanSettings.SCAN_MODE_LOW_POWER)
+            ScanPace.BALANCED -> scanner?.setMode(ScanSettings.SCAN_MODE_BALANCED)
+            ScanPace.FAST -> scanner?.setMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+        }
+    }
+
+    private fun burst(on: Boolean) {
+        gate.resume()
+        scanner?.setMode(if (on) ScanSettings.SCAN_MODE_BALANCED else null)
+        handler.postDelayed(if (on) burstEnd else burstTask, if (on) BURST_TIME else BURST_EVERY)
     }
 
     private fun onBeacon(address: String, rssi: Int, data: ByteArray) {
         if (target == null) return
         val now = SystemClock.elapsedRealtime()
+        ServiceStatus.beaconAt = now
         val reading = ProximityParser.parse(data)?.let { if (Prefs.settings.value.swapSides) it.copy(left = it.right, right = it.left) else it }
         if (reading == null) {
             logBeacon(address, rssi, data, "tak dikenal")
@@ -354,14 +476,35 @@ class PodsService : Service() {
             return
         }
         logBeacon(address, rssi, data, "")
-        if (link.hasBattery) {
-            PodsRepository.signal(rssi)
-        } else {
-            PodsRepository.reading(tracker.accept(now, reading), rssi)
-            automation?.onReading(PodsRepository.state.value)
+        handler.removeCallbacks(silentTask)
+        handler.postDelayed(silentTask, SIGNAL_LIFE)
+        val shown = tracker.accept(now, reading)
+        if (shown != lastReading || now - readAt >= READ_EVERY) {
+            lastReading = shown
+            readAt = now
+            if (link.hasBattery) {
+                PodsRepository.signal(rssi)
+            } else {
+                PodsRepository.reading(shown, rssi)
+                automation?.onReading(PodsRepository.state.value)
+            }
+            target?.let { device ->
+                val kind = kindOf(device, reading.model)
+                if (kind != PodsRepository.state.value.kind) PodsRepository.kind(kind)
+            }
         }
-        gate.onLid(now, reading.lidOpen)
-        if (PodsRepository.state.value.hasPods) tryPopup()
+        reading.lid?.let { ServiceStatus.lid.tryEmit(LidSample(now, it)) }
+        val stored = shown.left.inCase || shown.right.inCase
+        val mode = Prefs.settings.value.lidMode
+        if (gate.onBeacon(now, LidCalibration.open(reading.lid, mode), stored, mode == LidMode.PRESENCE)) {
+            ServiceStatus.lidOpen = gate.lidOpen
+            PodsRepository.log(if (gate.lidOpen == true) "case dibuka" else "case ditutup")
+        }
+        if (stored != inCase) {
+            inCase = stored
+            updateScan()
+        }
+        if (PodsRepository.state.value.hasData) tryPopup()
     }
 
     private fun onDirectReading(reading: PodsReading) {
@@ -372,7 +515,7 @@ class PodsService : Service() {
     }
 
     private fun updateButtons() {
-        buttons?.update(Prefs.settings.value, target != null, MediaHub.now.value?.playing == true)
+        buttons?.update(Prefs.settings.value, busy, MediaHub.now.value?.playing == true)
     }
 
     private fun onButton(action: ButtonAction) {
@@ -412,6 +555,7 @@ class PodsService : Service() {
         if (level in 0..100) {
             PodsRepository.log("baterai headset $level%")
             PodsRepository.single(level)
+            reportSingle()
         }
     }
 
@@ -420,15 +564,28 @@ class PodsService : Service() {
             BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(device) as Int
         }.getOrDefault(-1)
         if (level in 0..100) PodsRepository.single(level)
+        reportSingle()
+    }
+
+    private fun reportSingle() {
+        val state = PodsRepository.state.value
+        if (state.kind == DeviceKind.TWS || state.solo?.percent == null) return
+        automation?.onReading(state)
+        tryPopup()
     }
 
     private fun tryPopup() {
         val state = PodsRepository.state.value
-        if (!state.connected || !state.hasData) return
+        if (!state.connected || !state.ready) return
         val settings = Prefs.settings.value
         val rssi = state.rssi
         if (rssi != null && rssi < settings.popupRange.minRssi) return
-        if (!gate.tryShow(SystemClock.elapsedRealtime())) return
+        val visible = popup?.visible == true
+        if (!gate.tryShow(SystemClock.elapsedRealtime(), visible)) return
+        if (visible) {
+            popup?.renew(settings)
+            return
+        }
         val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val allowed = settings.popup && screenOn && (settings.popupLandscape || !landscape)
         if (!allowed || !Access.overlay(this)) return
@@ -472,7 +629,7 @@ class PodsService : Service() {
 
     private fun notification(state: PodsState): Notification {
         val manager = getSystemService(NotificationManager::class.java)
-        val channel = NotificationChannel(CHANNEL_ID, "Status TWS", NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL_ID, tr("Status TWS"), NotificationManager.IMPORTANCE_LOW)
         channel.setShowBadge(false)
         manager.createNotificationChannel(channel)
         val open = PendingIntent.getActivity(
@@ -506,8 +663,8 @@ class PodsService : Service() {
                 )
             }
         }
-        if (state.connected && state.hasData) builder.addAction(0, "Popup", command(ACTION_POPUP, 1))
-        builder.addAction(0, "Berhenti", command(ACTION_STOP, 2))
+        if (state.connected && state.ready) builder.addAction(0, tr("Popup"), command(ACTION_POPUP, 1))
+        builder.addAction(0, tr("Berhenti"), command(ACTION_STOP, 2))
         return builder.build()
     }
 
@@ -538,9 +695,10 @@ class PodsService : Service() {
     }
 
     private fun describe(state: PodsState): String = when {
-        !state.connected -> "Menunggu TWS tersambung"
+        !state.connected -> tr("Menunggu TWS tersambung")
+        state.wired -> tr("Tersambung")
         state.hasData -> state.summary()
-        else -> "Tersambung, menunggu data baterai"
+        else -> tr("Tersambung, menunggu data baterai")
     }
 
     companion object {
@@ -557,6 +715,16 @@ class PodsService : Service() {
         private const val MAX_LOGGED = 60
         private const val LOG_REPEAT = 60_000L
         private const val NEARBY_RSSI = -65
+        private const val WIRED_ADDRESS = "wired"
+        private const val SIGNAL_LIFE = 12_000L
+        private const val READ_EVERY = 900L
+        private const val BURST_TIME = 12_000L
+        private const val BURST_EVERY = 6 * 60_000L
+        private val WIRED_TYPES = setOf(
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+        )
 
         fun popup(context: Context) {
             if (!Prefs.settings.value.monitor || !Access.bluetooth(context)) return

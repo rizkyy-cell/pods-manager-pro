@@ -16,6 +16,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.rizkyycell.podsmanager.core.tr
 
 @Composable
 fun Section(title: String, @DrawableRes icon: Int, content: @Composable () -> Unit) {
@@ -27,7 +28,7 @@ fun Section(title: String, @DrawableRes icon: Int, content: @Composable () -> Un
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(painterResource(icon), null, Modifier.size(18.dp), palette.text)
-            Text(title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr(title), color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             HorizontalDivider(Modifier.weight(1f), color = palette.divider)
         }
         content()

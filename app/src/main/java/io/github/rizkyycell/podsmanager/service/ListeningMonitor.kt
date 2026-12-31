@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.Stillness
 import io.github.rizkyycell.podsmanager.core.isNight
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Exposure
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -94,14 +95,14 @@ class ListeningMonitor(private val context: Context, private val handler: Handle
     private fun warn() {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Peringatan suara keras", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(CHANNEL, tr("Peringatan suara keras"), NotificationManager.IMPORTANCE_DEFAULT),
         )
         manager.notify(
             NOTIFICATION,
             NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_buds)
-                .setContentTitle("Volume tinggi sudah ${Prefs.settings.value.loudMinutes} menit")
-                .setContentText("Kecilkan volume atau istirahatkan telinga")
+                .setContentTitle(tr("Volume tinggi sudah {0} menit", Prefs.settings.value.loudMinutes))
+                .setContentText(tr("Kecilkan volume atau istirahatkan telinga"))
                 .setAutoCancel(true)
                 .build(),
         )

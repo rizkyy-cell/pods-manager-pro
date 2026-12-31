@@ -102,7 +102,7 @@ class AapDecoder {
 
     private fun PodLevel.placed(status: Int) = copy(inEar = status == IN_EAR, inCase = status == IN_CASE)
 
-    private fun reading() = PodsReading(null, left, right, case, lidOpen = null, caseTrusted = caseSeen)
+    private fun reading() = PodsReading(null, left, right, case, lid = null, caseTrusted = caseSeen)
 
     private companion object {
         const val BATTERY = 0x04

@@ -51,7 +51,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Access
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.LastPlace
 import io.github.rizkyycell.podsmanager.data.Place
 import io.github.rizkyycell.podsmanager.data.PodsRepository
@@ -61,12 +63,15 @@ import io.github.rizkyycell.podsmanager.service.FindSide
 import io.github.rizkyycell.podsmanager.service.FindSound
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun FindTab() {
+    val navigator = LocalNavigator.current
     PageTitle("Cari TWS", R.drawable.ic_find, "Sinyal, bunyi, dan lokasi terakhir")
     SignalCard()
+    Group(null) {
+        LinkRow("Earbud terdekat", "Lihat perangkat di sekitar dan baterainya", R.drawable.ic_find) { navigator.open(Page.NEARBY) }
+    }
     SoundGroup()
     PlaceGroup()
     Note("Titik lokasi adalah posisi HP saat TWS terakhir tersambung, bukan posisi TWS langsung.")
@@ -93,9 +98,9 @@ private fun SignalCard() {
                 }
                 ArtImage(ArtKind.BUD, settings.art, Modifier.size(74.dp, 94.dp))
             }
-            Text(distance(rssi), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr(distance(rssi)), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (rssi == null) "Sambungkan TWS dulu" else "Jalan pelan, bar penuh berarti makin dekat",
+                tr(if (rssi == null) "Buka aplikasi ini di dekat TWS yang tersambung" else "Jalan pelan, bar penuh berarti makin dekat"),
                 color = palette.muted,
                 fontSize = 13.sp,
             )
@@ -123,7 +128,7 @@ private fun SoundGroup() {
             warned -> ActionRow("Lepas TWS dari telinga dulu", "Suaranya makin lama makin keras", "Sudah, bunyikan") {
                 warned = false
                 if (!FindSound.start(context, side)) {
-                    Toast.makeText(context, "TWS harus tersambung ke HP", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr("TWS harus tersambung ke HP"), Toast.LENGTH_SHORT).show()
                 }
             }
             else -> ActionRow("Bunyikan TWS", "Hanya saat tersambung dan di luar case", "Bunyikan", state.connected) {
@@ -171,8 +176,8 @@ private fun PlaceGroup() {
             }
         }
         place?.let { last ->
-            val time = SimpleDateFormat("d MMM, HH.mm", Locale("id", "ID")).format(Date(last.time))
-            ActionRow("Terakhir di sini", "$time · akurasi ${last.accuracy} m", "Buka peta") { openMap(context, last) }
+            val time = SimpleDateFormat("d MMM, HH.mm", Languages.locale).format(Date(last.time))
+            ActionRow("Terakhir di sini", tr("{0} · akurasi {1} m", time, last.accuracy), "Buka peta") { openMap(context, last) }
             ActionRow("Hapus lokasi", "Hanya tersimpan di HP ini", "Hapus") { LastPlace.clear() }
         }
     }
@@ -195,6 +200,6 @@ private fun openMap(context: Context, place: Place) {
     val point = "${place.latitude},${place.longitude}"
     val map = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$point?q=$point(${Uri.encode(place.name)})"))
     runCatching { context.startActivity(map) }.onFailure {
-        Toast.makeText(context, "Tidak ada aplikasi peta", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Tidak ada aplikasi peta"), Toast.LENGTH_SHORT).show()
     }
 }

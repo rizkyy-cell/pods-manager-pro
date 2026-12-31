@@ -42,6 +42,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,9 +68,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.tr
 import kotlin.math.roundToInt
 
 @Composable
@@ -77,8 +81,8 @@ fun PageTitle(value: String, @DrawableRes icon: Int, detail: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon, 46)
         Column(Modifier.padding(start = 14.dp)) {
-            Text(value, color = palette.text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
-            if (detail != null) Text(detail, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(tr(value), color = palette.text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold)
+            if (detail != null) Text(tr(detail), color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }
@@ -106,7 +110,7 @@ fun Group(title: String?, @DrawableRes icon: Int? = null, content: @Composable (
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (icon != null) Icon(painterResource(icon), null, Modifier.size(18.dp), palette.text)
-                Text(title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr(title), color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 HorizontalDivider(Modifier.weight(1f), color = palette.divider)
             }
         }
@@ -158,8 +162,8 @@ private fun DividedColumn(modifier: Modifier, content: @Composable () -> Unit) {
 private fun Labels(title: String, detail: String?, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
     Column(modifier) {
-        Text(title, color = palette.text, fontSize = 16.sp)
-        if (detail != null) Text(detail, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(tr(title), color = palette.text, fontSize = 16.sp)
+        if (detail != null) Text(tr(detail), color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -231,8 +235,24 @@ fun LinkRow(title: String, detail: String?, @DrawableRes icon: Int, onClick: () 
     ) {
         RowIcon(icon)
         Labels(title, detail, Modifier.weight(1f).padding(end = 8.dp))
-        Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(20.dp), LocalPalette.current.muted)
+        Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(20.dp).mirrored(), LocalPalette.current.muted)
     }
+}
+
+private const val MAX_SEGMENT = 38
+
+private fun textWidth(value: String): Int = value.sumOf { if (it.code >= 0x2E80) 2.toInt() else 1.toInt() }
+
+fun seconds(value: Int): String = tr("{0} dtk", value)
+
+fun minutes(value: Int): String = tr("{0} mnt", value)
+
+@Composable
+fun Physical(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
+fun Modifier.mirrored(): Modifier = composed {
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) graphicsLayer { scaleX = -1f } else this
 }
 
 fun Modifier.pressable(onClick: () -> Unit): Modifier = composed {
@@ -259,7 +279,7 @@ fun FeatureCard(title: String, detail: String, @DrawableRes icon: Int, modifier:
     ) {
         Icon(painterResource(icon), null, Modifier.size(26.dp), palette.text)
         Text(
-            title,
+            tr(title),
             color = palette.text,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
@@ -267,7 +287,7 @@ fun FeatureCard(title: String, detail: String, @DrawableRes icon: Int, modifier:
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 14.dp),
         )
-        Text(detail, color = palette.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tr(detail), color = palette.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -276,12 +296,12 @@ fun InputDialog(title: String, label: String, initial: String, action: String, o
     var value by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(title) },
+        title = { Text(tr(title)) },
         text = {
-            OutlinedTextField(value, { value = it.take(400) }, label = { Text(label) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value, { value = it.take(400) }, label = { Text(tr(label)) }, modifier = Modifier.fillMaxWidth())
         },
-        confirmButton = { TextButton(onClick = { onDone(value) }, enabled = value.isNotBlank()) { Text(action) } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Batal") } },
+        confirmButton = { TextButton(onClick = { onDone(value) }, enabled = value.isNotBlank()) { Text(tr(action)) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Batal")) } },
     )
 }
 
@@ -295,20 +315,20 @@ fun ColorDialog(initial: Int, onClose: () -> Unit, onDone: (Int) -> Unit) {
     val rainbow = remember { (0..6).map { Color.hsv(it * 60f % 360f, 0.75f, 0.9f) } }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Pilih warna") },
+        title = { Text(tr("Pilih warna")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(18.dp)).background(Color(value)))
                 Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Brush.horizontalGradient(rainbow)))
                 PlainSlider("Warna", hue, 0f..360f) { hue = it }
-                Text("Kepekatan", fontSize = 13.sp)
+                Text(tr("Kepekatan"), fontSize = 13.sp)
                 PlainSlider("Kepekatan", fill, 0f..1f) { fill = it }
-                Text("Kecerahan", fontSize = 13.sp)
+                Text(tr("Kecerahan"), fontSize = 13.sp)
                 PlainSlider("Kecerahan", light, 0f..1f) { light = it }
             }
         },
-        confirmButton = { TextButton(onClick = { onDone(value) }) { Text("Pakai") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Batal") } },
+        confirmButton = { TextButton(onClick = { onDone(value) }) { Text(tr("Pakai")) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Batal")) } },
     )
 }
 
@@ -318,7 +338,7 @@ private fun PlainSlider(name: String, value: Float, range: ClosedFloatingPointRa
     Slider(
         value,
         onChange,
-        Modifier.semantics { contentDescription = name },
+        Modifier.semantics { contentDescription = tr(name) },
         valueRange = range,
         colors = SliderDefaults.colors(palette.solid, palette.solid, inactiveTrackColor = palette.divider),
     )
@@ -328,8 +348,8 @@ private fun PlainSlider(name: String, value: Float, range: ClosedFloatingPointRa
 fun InfoRow(title: String, value: String) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Text(value, color = palette.muted, fontSize = 14.sp)
+        Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(tr(value), color = palette.muted, fontSize = 14.sp)
     }
 }
 
@@ -347,7 +367,7 @@ fun Pill(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label,
+            tr(label),
             color = if (enabled) palette.onSolid else palette.muted,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
@@ -358,11 +378,15 @@ fun Pill(label: String, enabled: Boolean = true, modifier: Modifier = Modifier, 
 @Composable
 fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val palette = LocalPalette.current
+    if (options.maxOf { textWidth(tr(it.second)) } * options.size > MAX_SEGMENT) {
+        Chips(title, options, selected, onSelect)
+        return
+    }
     val labelSize = with(LocalDensity.current) {
         ((if (options.size > 4) 13.dp else 14.dp) * fontScale.coerceAtMost(1f)).toSp()
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+        Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         BoxWithConstraints(
             Modifier.fillMaxWidth().clip(CircleShape).background(palette.glass).padding(4.dp),
         ) {
@@ -384,7 +408,7 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
                             .selectable(active, role = Role.RadioButton, onClick = { onSelect(value) }),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(label, color = tint, fontSize = labelSize, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+                        Text(tr(label), color = tint, fontSize = labelSize, maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -397,7 +421,7 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
 fun <T> Chips(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val palette = LocalPalette.current
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+        Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         FlowRow(
             Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -414,7 +438,7 @@ fun <T> Chips(title: String, options: List<Pair<T, String>>, selected: T, onSele
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(label, color = if (active) palette.onSolid else palette.muted, fontSize = 14.sp)
+                    Text(tr(label), color = if (active) palette.onSolid else palette.muted, fontSize = 14.sp)
                 }
             }
         }
@@ -434,15 +458,15 @@ fun SliderRow(
     var draft by remember(value) { mutableIntStateOf(value) }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text(label(draft), color = palette.muted, fontSize = 14.sp)
+            Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text(tr(label(draft)), color = palette.muted, fontSize = 14.sp)
         }
         Slider(
             value = draft.toFloat(),
             onValueChange = { draft = (it / step).roundToInt() * step },
             onValueChangeFinished = { onChange(draft) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
-            modifier = Modifier.semantics { contentDescription = title },
+            modifier = Modifier.semantics { contentDescription = tr(title) },
             colors = SliderDefaults.colors(
                 thumbColor = palette.solid,
                 activeTrackColor = palette.solid,
@@ -459,7 +483,7 @@ fun Swatches(title: String, colors: List<Pair<Int, String>>, selected: Int, onSe
     var picking by remember { mutableStateOf(false) }
     val custom = colors.none { it.first == selected }
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Text(title, color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
+        Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         FlowRow(
             Modifier.selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -489,7 +513,7 @@ private fun Swatch(name: String, active: Boolean, fill: Brush, onClick: () -> Un
             .clip(CircleShape)
             .border(if (active) 2.dp else 1.dp, if (active) palette.text else palette.divider, CircleShape)
             .selectable(active, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = name }
+            .semantics { contentDescription = tr(name) }
             .padding(5.dp)
             .clip(CircleShape)
             .background(fill),
@@ -499,7 +523,7 @@ private fun Swatch(name: String, active: Boolean, fill: Brush, onClick: () -> Un
 @Composable
 fun Note(value: String) {
     Text(
-        value,
+        tr(value),
         color = LocalPalette.current.muted,
         fontSize = 13.sp,
         lineHeight = 18.sp,

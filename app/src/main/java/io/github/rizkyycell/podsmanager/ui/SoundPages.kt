@@ -26,7 +26,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.NoiseGroup
 import io.github.rizkyycell.podsmanager.core.NoiseKind
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.service.AmbientPlayer
@@ -44,13 +46,10 @@ fun AmbientPage() {
     Group("Suara latar", R.drawable.ic_moon) {
         ActionRow(
             if (playing != null) "Sedang diputar" else "Untuk fokus atau tidur",
-            "Dibuat langsung di HP",
+            null,
             if (playing != null) "Berhenti" else "Putar",
         ) { AmbientPlayer.toggle(context) }
-        Choice("Jenis", NoiseKind.entries.map { it to it.label }, settings.noiseKind) { value ->
-            Prefs.update { it.copy(noiseKind = value) }
-            if (playing != null) AmbientPlayer.start(context, value, settings.noiseVolume, settings.noiseMix)
-        }
+        InfoRow(settings.noiseKind.label, settings.noiseKind.detail)
         SliderRow("Volume", settings.noiseVolume, 0..100, 5, { "$it%" }) { value ->
             Prefs.update { it.copy(noiseVolume = value) }
             AmbientPlayer.setVolume(value)
@@ -58,6 +57,15 @@ fun AmbientPage() {
         SwitchRow("Gabung dengan musik", "Kalau mati, musik lain berhenti", settings.noiseMix) { value ->
             Prefs.update { it.copy(noiseMix = value) }
         }
+    }
+    Group("Pilih suara", R.drawable.ic_music) {
+        NoiseGroup.entries.forEach { group ->
+            Chips(group.label, NoiseKind.entries.filter { it.group == group }.map { it to it.label }, settings.noiseKind) { value ->
+                Prefs.update { it.copy(noiseKind = value) }
+                if (playing != null) AmbientPlayer.start(context, value, settings.noiseVolume, settings.noiseMix)
+            }
+        }
+        Note("Desis dibuat langsung di HP, sisanya rekaman. Berhenti sendiri saat TWS terputus dan jeda saat ada telepon.")
     }
     val end by SleepTimer.endsAt.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -70,8 +78,8 @@ fun AmbientPage() {
     Group("Timer tidur", R.drawable.ic_history) {
         val left = end?.let { ((it - now).coerceAtLeast(0) + 59_999) / 60_000 }
         Choice(
-            if (left == null) "Matikan suara setelah" else "Sisa $left mnt",
-            listOf(0 to "Mati", 15 to "15 mnt", 30 to "30 mnt", 60 to "60 mnt"),
+            if (left == null) "Matikan suara setelah" else tr("Sisa {0} mnt", left),
+            listOf(0 to "Mati") + listOf(15, 30, 60).map { it to minutes(it) },
             if (end == null) 0 else -1,
         ) { value -> if (value == 0) SleepTimer.cancel() else SleepTimer.start(context, value) }
     }
@@ -80,7 +88,7 @@ fun AmbientPage() {
             Prefs.update { it.copy(sleepPause = value) }
         }
         if (settings.sleepPause) {
-            Choice("HP diam selama", listOf(10, 20, 30, 45).map { it to "$it mnt" }, settings.sleepMinutes) { value ->
+            Choice("HP diam selama", listOf(10, 20, 30, 45).map { it to minutes(it) }, settings.sleepMinutes) { value ->
                 Prefs.update { it.copy(sleepMinutes = value) }
             }
             SwitchRow("Hanya malam hari", "Jam 21.00 sampai 08.00", settings.sleepNight) { value ->
@@ -98,7 +106,7 @@ fun ListenPage() {
     var gain by remember { mutableIntStateOf(LiveListen.gain) }
     val start = {
         if (!LiveListen.start(context.applicationContext)) {
-            Toast.makeText(context, "TWS harus tersambung ke HP", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr("TWS harus tersambung ke HP"), Toast.LENGTH_SHORT).show()
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -106,9 +114,9 @@ fun ListenPage() {
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { LiveListen.stop() }
     DisposableEffect(Unit) { onDispose { LiveListen.stop() } }
-    Group("Dengar sekitar", R.drawable.ic_mic) {
+    Group("Mikrofon HP ke TWS", R.drawable.ic_mic) {
         ActionRow(
-            if (active) "Mikrofon HP aktif" else "Mikrofon HP ke TWS",
+            if (active) "Mikrofon HP aktif" else "Dengar suara di dekat HP",
             "Tidak direkam, ada sedikit jeda suara",
             if (active) "Berhenti" else "Mulai",
         ) {
@@ -142,7 +150,7 @@ fun AnnouncePage() {
             OutlinedTextField(
                 value = settings.connectText,
                 onValueChange = { value -> Prefs.update { it.copy(connectText = value.take(80)) } },
-                label = { Text("Kalimat pembuka, boleh kosong") },
+                label = { Text(tr("Kalimat pembuka, boleh kosong")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             )
@@ -159,7 +167,7 @@ fun AnnouncePage() {
             Prefs.update { it.copy(announceApps = value) }
         }
         if (settings.announceApps) {
-            ActionRow("Aplikasi", "${settings.announcePackages.size} dipilih", "Pilih") { picking = true }
+            ActionRow("Aplikasi", tr("{0} dipilih", settings.announcePackages.size), "Pilih") { picking = true }
             SwitchRow("Bacakan isinya", "Kalau mati, hanya nama aplikasi", settings.announceContent) { value ->
                 Prefs.update { it.copy(announceContent = value) }
             }

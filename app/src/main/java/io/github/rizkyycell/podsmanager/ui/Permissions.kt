@@ -52,7 +52,7 @@ fun permissionSteps(): List<PermissionStep> {
             add(
                 PermissionStep(
                     "Bluetooth",
-                    "Untuk membaca baterai kiri, kanan, dan case dari TWS. Tanpa ini aplikasi tidak bisa bekerja.",
+                    "Untuk membaca baterai kiri, kanan, dan case. Tanpa ini aplikasi tidak bisa bekerja.",
                     R.drawable.ic_buds,
                     true,
                     Access.bluetooth(context),
@@ -178,7 +178,8 @@ fun PermissionsPage() {
         }
     }
     Group("Diminta saat fiturnya dipakai", R.drawable.ic_help) {
-        InfoRow("Mikrofon", "Dengar sekitar")
+        InfoRow("Mikrofon", "Mikrofon HP ke TWS")
+        InfoRow("Jangan Ganggu", "Bisukan notifikasi")
         InfoRow("Akses notifikasi", "Bacakan, tombol, musik")
     }
 }

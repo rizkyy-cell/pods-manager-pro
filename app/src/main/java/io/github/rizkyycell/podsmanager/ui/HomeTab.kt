@@ -50,11 +50,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
+import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.HistoryMath
 import io.github.rizkyycell.podsmanager.core.HistorySide
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.HistoryStore
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
 import io.github.rizkyycell.podsmanager.data.PodsRepository
@@ -76,7 +79,7 @@ fun HomeTab() {
         IconBadge(R.drawable.ic_buds, 46)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
-                state.shownName ?: "Belum ada TWS",
+                state.shownName ?: tr("Belum ada perangkat"),
                 color = palette.text,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -86,7 +89,7 @@ fun HomeTab() {
             Text(caption(state), color = palette.muted, fontSize = 13.sp)
         }
         Text(
-            if (state.connected) "Tersambung" else "Terputus",
+            tr(if (state.connected) "Tersambung" else "Terputus"),
             color = if (state.connected) palette.accent else palette.muted,
             fontSize = 12.sp,
             modifier = Modifier
@@ -154,8 +157,23 @@ private fun BatteryCard(state: PodsState) {
             .padding(horizontal = 14.dp, vertical = 20.dp),
     ) {
         if (settings.podsPhoto) PodsPhoto(Modifier.fillMaxWidth().padding(bottom = 16.dp).height(170.dp))
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (state.hasPods || state.single == null) {
+        val solo = state.solo
+        val old = state.updatedAt?.takeIf { !state.connected && state.hasData }
+        if (old != null) {
+            Text(
+                tr("Data lama, terakhir dibaca {0}", SimpleDateFormat("d MMM HH.mm", Languages.locale).format(Date(old))),
+                color = palette.warn,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            )
+        }
+        Physical { Row(
+            if (old != null) Modifier.graphicsLayer { alpha = 0.6f } else Modifier,
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (solo == null) {
                 BatteryCell("Kiri", state.left, position(state.left, state.earSeen), Modifier.weight(1f)) {
                     if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.graphicsLayer { translationY = lift.value * density })
                 }
@@ -166,17 +184,26 @@ private fun BatteryCard(state: PodsState) {
                     if (!settings.podsPhoto) OpeningCase(settings.art, state.connected, it)
                 }
             } else {
-                BatteryCell("Baterai", PodLevel(state.single), "Kiri, kanan, dan case tidak dikirim", Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.CASE, settings.art, it)
+                val note = when {
+                    state.wired -> "Tidak punya baterai"
+                    state.kind == DeviceKind.TWS -> "Kiri, kanan, dan case tidak dikirim"
+                    solo.percent == null -> "Baterai belum dikirim perangkat"
+                    solo.charging -> "Mengisi daya"
+                    else -> "Baterai"
+                }
+                BatteryCell(state.kind.label, solo, note, Modifier.weight(1f), battery = !state.wired) {
+                    if (!settings.podsPhoto) {
+                        ArtImage(ArtKind.of(state.kind), settings.art, it.graphicsLayer { translationY = lift.value * density })
+                    }
                 }
             }
-        }
+        } }
         val left = HistoryMath.minutesLeft(samples, state.left.percent, HistorySide.LEFT)
         val right = HistoryMath.minutesLeft(samples, state.right.percent, HistorySide.RIGHT)
         val remaining = listOfNotNull(left, right).minOrNull()
         if (remaining != null && state.connected) {
             Text(
-                "Sekitar ${duration(remaining)} lagi",
+                tr("Sekitar {0} lagi", duration(remaining)),
                 color = palette.muted,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
@@ -192,6 +219,7 @@ private fun BatteryCell(
     level: PodLevel,
     detail: String,
     modifier: Modifier,
+    battery: Boolean = true,
     picture: @Composable (Modifier) -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -199,16 +227,18 @@ private fun BatteryCell(
     val tone = toneColor(level)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         picture(Modifier.fillMaxWidth().height(118.dp))
-        BatteryIcon(level, Modifier.padding(top = 14.dp).size(40.dp, 19.dp))
-        Text(
-            if (level.percent == null) "–" else "$shown%",
-            color = if (tone == palette.accent) palette.text else tone,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Text(name, color = palette.text, fontSize = 13.sp, maxLines = 1)
-        Text(detail, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (battery) {
+            BatteryIcon(level, Modifier.padding(top = 14.dp).size(40.dp, 19.dp))
+            Text(
+                if (level.percent == null) "–" else "$shown%",
+                color = if (tone == palette.accent) palette.text else tone,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        Text(tr(name), color = palette.text, fontSize = 13.sp, maxLines = 1)
+        Text(tr(detail), color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -221,7 +251,9 @@ private fun Shortcuts() {
         Shortcut("Equalizer", "10 band dan pustaka", R.drawable.ic_eq) { navigator.open(Page.EQUALIZER) },
         Shortcut("Tombol TWS", "Ubah fungsi tekan", R.drawable.ic_button) { navigator.open(Page.BUTTONS) },
         Shortcut("Cari TWS", "Sinyal, bunyi, lokasi", R.drawable.ic_find) { navigator.show(Tab.FIND) },
-        Shortcut("Bacakan", "Notifikasi dan baterai", R.drawable.ic_speak) { navigator.open(Page.ANNOUNCE) },
+        Shortcut("Bacakan suara", "Notifikasi dan baterai", R.drawable.ic_speak) { navigator.open(Page.ANNOUNCE) },
+        Shortcut("Saat tersambung", "Musik, volume, aplikasi", R.drawable.ic_automatic) { navigator.open(Page.CONNECT) },
+        Shortcut("Earbud terdekat", "Lihat perangkat sekitar", R.drawable.ic_find) { navigator.open(Page.NEARBY) },
         Shortcut("Suara latar", "Fokus dan tidur", R.drawable.ic_moon) { navigator.open(Page.AMBIENT) },
         Shortcut("Notifikasi", "Gaya dan ikon status", R.drawable.ic_bell) { navigator.open(Page.NOTICE) },
     )
@@ -257,13 +289,13 @@ fun PodsPhoto(modifier: Modifier) {
         }
     }
     photo?.let {
-        Image(it, "Foto TWS", modifier.clip(RoundedCornerShape(20.dp)), contentScale = ContentScale.Crop)
+        Image(it, tr("Foto TWS"), modifier.clip(RoundedCornerShape(20.dp)), contentScale = ContentScale.Crop)
     }
 }
 
-fun duration(minutes: Int): String = when {
-    minutes >= 60 -> "${minutes / 60} jam ${minutes % 60} mnt"
-    else -> "$minutes mnt"
+fun duration(value: Int): String = when {
+    value >= 60 -> tr("{0} jam {1} mnt", value / 60, value % 60)
+    else -> minutes(value)
 }
 
 private fun casePower(level: PodLevel): String = when {
@@ -275,7 +307,7 @@ private fun casePower(level: PodLevel): String = when {
 private fun caseLabel(state: PodsState): String {
     val seen = state.caseSeenAt ?: return "Case"
     if (state.caseAge(System.currentTimeMillis()) == null) return "Case"
-    return "Case · ${SimpleDateFormat("HH.mm", Locale.US).format(Date(seen))}"
+    return tr("Case") + " · ${SimpleDateFormat("HH.mm", Locale.US).format(Date(seen))}"
 }
 
 private fun position(level: PodLevel, earSeen: Boolean): String = when {
@@ -298,14 +330,20 @@ private fun caption(state: PodsState): String {
     }
     val updated = state.updatedAt
     if (updated == null) {
-        return if (state.connected) "Menunggu data dari TWS" else "Buka case untuk menyambungkan"
+        return tr(
+            when {
+                state.wired && state.connected -> "Tersambung lewat kabel"
+                state.connected -> "Menunggu data dari perangkat"
+                else -> "Buka case untuk menyambungkan"
+            },
+        )
     }
     val seconds = ((now - updated) / 1_000).coerceAtLeast(0)
     val age = when {
-        seconds < 3 -> "baru saja"
-        seconds < 60 -> "$seconds detik lalu"
-        seconds < 3_600 -> "${seconds / 60} menit lalu"
-        else -> "${seconds / 3_600} jam lalu"
+        seconds < 3 -> tr("Diperbarui baru saja")
+        seconds < 60 -> tr("Diperbarui {0} detik lalu", seconds)
+        seconds < 3_600 -> tr("Diperbarui {0} menit lalu", seconds / 60)
+        else -> tr("Diperbarui {0} jam lalu", seconds / 3_600)
     }
-    return "Diperbarui $age"
+    return age
 }

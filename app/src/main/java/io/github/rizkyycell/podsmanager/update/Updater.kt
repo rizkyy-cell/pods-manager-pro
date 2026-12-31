@@ -4,9 +4,13 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.ConnectivityManager
 import android.os.Build
 import io.github.rizkyycell.podsmanager.BuildConfig
 import io.github.rizkyycell.podsmanager.core.VersionCompare
+import io.github.rizkyycell.podsmanager.core.tr
+import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.data.Prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,10 +45,12 @@ sealed interface UpdateState {
 
 object Updater {
     private const val CHECK_INTERVAL = 10 * 60_000L
+    private const val AUTO_INTERVAL = 6 * 3_600_000L
     private const val TIMEOUT = 20_000
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val current = MutableStateFlow<UpdateState>(UpdateState.Idle)
     private var checkedAt = 0L
+    private var autoAt = 0L
     private var pending: Release? = null
     val state: StateFlow<UpdateState> = current.asStateFlow()
     val dismissed = MutableStateFlow<String?>(null)
@@ -73,6 +79,21 @@ object Updater {
             } catch (error: Exception) {
                 if (manual) UpdateState.Failed(explain(error), null) else UpdateState.Idle
             }
+        }
+    }
+
+    fun auto(source: Context) {
+        val now = System.currentTimeMillis()
+        if (!Prefs.settings.value.autoUpdate || busy || now - autoAt < AUTO_INTERVAL || PodsRepository.uiVisible.value) return
+        val context = source.applicationContext
+        if (!canInstall(context) || context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered) return
+        autoAt = now
+        scope.launch {
+            val release = runCatching { fetch() }.getOrNull() ?: return@launch
+            if (!VersionCompare.isNewer(release.version, BuildConfig.VERSION_NAME)) return@launch
+            current.value = UpdateState.Available(release)
+            PodsRepository.log("update otomatis ${release.version}")
+            install(context, release)
         }
     }
 
@@ -150,7 +171,7 @@ object Updater {
             }
             val hash = digest.digest().joinToString("") { "%02x".format(it) }
             val intact = done == release.size && (release.sha256 == null || release.sha256.equals(hash, true))
-            if (!intact) throw IOException("File update tidak utuh, coba lagi")
+            if (!intact) throw IOException(tr("File update tidak utuh, coba lagi"))
             return file
         } finally {
             connection.disconnect()
@@ -190,12 +211,12 @@ object Updater {
 
     private fun requireOk(connection: HttpURLConnection) {
         val code = connection.responseCode
-        if (code != HttpURLConnection.HTTP_OK) throw IOException("Server menjawab kode $code")
+        if (code != HttpURLConnection.HTTP_OK) throw IOException(tr("Server menjawab kode {0}", code))
     }
 
     private fun explain(error: Exception): String = when (error) {
-        is java.net.UnknownHostException -> "Tidak ada koneksi internet"
-        is java.net.SocketTimeoutException -> "Koneksi terlalu lambat"
-        else -> error.message ?: "Terjadi kesalahan"
+        is java.net.UnknownHostException -> tr("Tidak ada koneksi internet")
+        is java.net.SocketTimeoutException -> tr("Koneksi terlalu lambat")
+        else -> error.message ?: tr("Terjadi kesalahan")
     }
 }

@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -64,7 +66,7 @@
         <activity
             android:name=".WidgetActivity"
             android:exported="true"
-            android:label="Atur widget">
+            android:label="@string/label_widget_edit">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
@@ -96,7 +98,7 @@
         <receiver
             android:name=".system.WideWidget"
             android:exported="false"
-            android:label="Baterai TWS lebar">
+            android:label="@string/label_widget_wide">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -108,7 +110,7 @@
         <receiver
             android:name=".system.SmallWidget"
             android:exported="false"
-            android:label="Baterai TWS kecil">
+            android:label="@string/label_widget_small">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -120,7 +122,7 @@
         <receiver
             android:name=".system.StripWidget"
             android:exported="false"
-            android:label="Baterai TWS strip">
+            android:label="@string/label_widget_strip">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -132,7 +134,7 @@
         <receiver
             android:name=".system.TinyWidget"
             android:exported="false"
-            android:label="Baterai TWS mini">
+            android:label="@string/label_widget_tiny">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -148,7 +150,7 @@
         <service
             android:name=".service.NotificationReader"
             android:exported="true"
-            android:label="Bacakan notifikasi"
+            android:label="@string/label_reader"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -159,7 +161,7 @@
             android:name=".system.BatteryTile"
             android:exported="true"
             android:icon="@drawable/ic_buds"
-            android:label="Baterai TWS"
+            android:label="@string/label_tile_battery"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -170,7 +172,7 @@
             android:name=".system.PopupTile"
             android:exported="true"
             android:icon="@drawable/ic_popup"
-            android:label="Popup TWS"
+            android:label="@string/label_tile_popup"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -181,7 +183,7 @@
             android:name=".system.AmbientTile"
             android:exported="true"
             android:icon="@drawable/ic_sound"
-            android:label="Suara latar"
+            android:label="@string/label_tile_ambient"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -192,7 +194,7 @@
             android:name=".system.NoiseTile"
             android:exported="true"
             android:icon="@drawable/ic_ear"
-            android:label="Mode suara TWS"
+            android:label="@string/label_tile_noise"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

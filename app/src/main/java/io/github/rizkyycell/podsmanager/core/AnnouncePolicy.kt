@@ -22,9 +22,9 @@ class AnnouncePolicy(private val gap: Long = 10_000L) {
         val last = spoken[key]
         if (last != null && now - last < gap) return null
         spoken[key] = now
-        if (isCall) return "Panggilan masuk"
+        if (isCall) return tr("Panggilan masuk")
         val detail = content?.trim()?.take(MAX_CONTENT).orEmpty()
-        return if (detail.isEmpty()) "Notifikasi dari $label" else "$label. $detail"
+        return if (detail.isEmpty()) tr("Notifikasi dari {0}", label) else "$label. $detail"
     }
 
     private companion object {

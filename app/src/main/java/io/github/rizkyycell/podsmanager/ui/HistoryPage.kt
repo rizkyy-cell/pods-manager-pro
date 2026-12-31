@@ -30,12 +30,13 @@ import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.HistoryMath
 import io.github.rizkyycell.podsmanager.core.HistorySide
 import io.github.rizkyycell.podsmanager.core.Sample
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.HistoryStore
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 private const val HOUR = 3_600_000L
 private const val BARS = 24
@@ -49,7 +50,7 @@ fun HistoryPage() {
     var asking by remember { mutableStateOf(false) }
     Group("Grafik", R.drawable.ic_chart) {
         Choice("Bagian", HistorySide.entries.map { it to it.label }, side) { side = it }
-        Choice("Rentang", listOf(24 to "24 jam", 168 to "7 hari", 720 to "30 hari"), range) { range = it }
+        Choice("Rentang", listOf(24 to tr("{0} jam", 24), 168 to tr("{0} hari", 7), 720 to tr("{0} hari", 30)), range) { range = it }
         if (samples.isEmpty()) {
             Note("Belum ada data. Riwayat terisi sendiri saat TWS tersambung.")
         } else {
@@ -61,7 +62,7 @@ fun HistoryPage() {
         HistorySide.RIGHT -> state.right.percent
         HistorySide.CASE -> state.case.percent
     }
-    Group("Ringkasan ${side.label.lowercase()}", R.drawable.ic_battery) {
+    Group(tr("Ringkasan") + " · " + tr(side.label), R.drawable.ic_battery) {
         InfoRow("Sekarang", current?.let { "$it%" } ?: "–")
         val lowest = HistoryMath.buckets(samples, System.currentTimeMillis(), range * HOUR, BARS, side).filterNotNull().minOrNull()
         InfoRow("Terendah", lowest?.let { "$it%" } ?: "–")
@@ -87,11 +88,11 @@ fun BatteryChart(samples: List<Sample>, hours: Int, side: HistorySide?, modifier
         grow.snapTo(0f)
         grow.animateTo(1f, tween(600))
     }
-    Column(modifier.fillMaxWidth()) {
+    Physical { Column(modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Canvas(
                 Modifier.weight(1f).height(130.dp).semantics {
-                    contentDescription = "Grafik baterai, terendah ${bars.filterNotNull().minOrNull() ?: 0} persen"
+                    contentDescription = tr("Grafik baterai, terendah {0}%", bars.filterNotNull().minOrNull() ?: 0)
                 },
             ) {
                 listOf(0f, 0.5f, 1f).forEach { part ->
@@ -119,18 +120,18 @@ fun BatteryChart(samples: List<Sample>, hours: Int, side: HistorySide?, modifier
                 listOf("100%", "50%", "0%").forEach { Text(it, color = palette.muted, fontSize = 10.sp) }
             }
         }
-        val pattern = SimpleDateFormat(if (hours <= 24) "HH.mm" else "d MMM", Locale("id", "ID"))
+        val pattern = SimpleDateFormat(if (hours <= 24) "HH.mm" else "d MMM", Languages.locale)
         Row(
             Modifier.fillMaxWidth().padding(top = 6.dp, end = 36.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             for (step in 4 downTo 0) {
                 Text(
-                    if (step == 0) "Kini" else pattern.format(Date(now - hours * HOUR * step / 4)),
+                    if (step == 0) tr("Kini") else pattern.format(Date(now - hours * HOUR * step / 4)),
                     color = palette.muted,
                     fontSize = 10.sp,
                 )
             }
         }
-    }
+    } }
 }

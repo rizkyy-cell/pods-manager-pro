@@ -30,7 +30,7 @@ class WidgetActivity : ComponentActivity() {
             AppTheme {
                 Backdrop {
                     PageFrame("Atur widget", R.drawable.ic_widget, { finish() }) {
-                        WidgetEditor(widget.size, WidgetStore.look(id, widget.size), "Simpan") { look ->
+                        WidgetEditor(widget.size, WidgetStore.look(id, widget.size), "Simpan", false) { _, look ->
                             WidgetStore.save(id, look)
                             BatteryWidget.refresh(this)
                             setResult(Activity.RESULT_OK, result)

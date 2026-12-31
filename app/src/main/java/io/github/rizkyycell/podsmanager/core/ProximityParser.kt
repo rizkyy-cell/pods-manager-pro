@@ -13,7 +13,7 @@ data class PodsReading(
     val left: PodLevel,
     val right: PodLevel,
     val case: PodLevel,
-    val lidOpen: Boolean?,
+    val lid: Int?,
     val caseTrusted: Boolean,
 )
 
@@ -68,7 +68,7 @@ object ProximityParser {
             left = if (leftIsPrimary) primary else secondary,
             right = if (leftIsPrimary) secondary else primary,
             case = PodLevel(level(payload[5] and 0x0F), flags.bit(2)),
-            lidOpen = if (primaryInCase) !lid.bit(3) else null,
+            lid = if (primaryInCase) lid else null,
             caseTrusted = primaryInCase || secondaryInCase,
         )
     }

@@ -7,9 +7,13 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.ThemeMode
 
@@ -27,5 +31,6 @@ fun AppTheme(content: @Composable () -> Unit) {
         activity?.enableEdgeToEdge(style, style)
         onDispose { }
     }
-    PodsTheme(dark, content)
+    val direction = if (Languages.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) { PodsTheme(dark, content) }
 }

@@ -64,6 +64,8 @@ class PopupWindow(private val context: Context) {
     private var card: PopupCard? = null
     private var motion = PopupMotion.SLIDE
     private var hiddenOffset = 0f
+    private var leaving = false
+    val visible: Boolean get() = root != null && !leaving
 
     @SuppressLint("ClickableViewAccessibility")
     fun show(state: PodsState, settings: Settings) {
@@ -95,11 +97,17 @@ class PopupWindow(private val context: Context) {
         }
         enter(panel)
         Chime.play(settings.popupSound)
-        if (settings.popupSeconds > 0) handler.postDelayed({ dismiss() }, settings.popupSeconds * 1_000L)
+        renew(settings)
         if (settings.popupVibrate) vibrate()
     }
 
+    fun renew(settings: Settings) {
+        handler.removeCallbacksAndMessages(null)
+        if (settings.popupSeconds > 0) handler.postDelayed({ dismiss() }, settings.popupSeconds * 1_000L)
+    }
+
     fun hide() {
+        leaving = false
         handler.removeCallbacksAndMessages(null)
         card?.release()
         card = null
@@ -134,6 +142,7 @@ class PopupWindow(private val context: Context) {
     private fun dismiss(swiped: Float = 0f) {
         val panel = card ?: return
         handler.removeCallbacksAndMessages(null)
+        leaving = true
         val exit = panel.animate().alpha(0f).setDuration(210).setInterpolator(DecelerateInterpolator())
         when {
             swiped != 0f -> exit.translationY(swiped * 3)

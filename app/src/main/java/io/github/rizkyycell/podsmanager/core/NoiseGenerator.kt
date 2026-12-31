@@ -1,24 +1,55 @@
 package io.github.rizkyycell.podsmanager.core
 
-import kotlin.math.PI
 import kotlin.random.Random
 
-enum class NoiseKind(val label: String) {
-    WHITE("Putih"),
-    PINK("Pink"),
-    BROWN("Cokelat"),
+enum class NoiseGroup(val label: String) {
+    HISS("Desis"),
     RAIN("Hujan"),
-    OCEAN("Ombak"),
+    NATURE("Alam"),
+    PLACE("Suasana"),
 }
 
-class NoiseGenerator(private val kind: NoiseKind, private val rate: Int, private val random: Random = Random.Default) {
+enum class NoiseKind(val label: String, val detail: String, val group: NoiseGroup, val file: String? = null) {
+    WHITE("Desis tajam", "Menutupi obrolan", NoiseGroup.HISS),
+    PINK("Desis lembut", "Fokus dan tidur", NoiseGroup.HISS),
+    BROWN("Gemuruh", "Rendah, seperti kabin pesawat", NoiseGroup.HISS),
+    RAIN("Hujan ringan", "Rintik yang rata", NoiseGroup.RAIN, "rain"),
+    STORM("Hujan badai", "Hujan deras dan angin", NoiseGroup.RAIN, "storm"),
+    THUNDER("Hujan petir", "Ada suara guntur", NoiseGroup.RAIN, "thunder"),
+    OCEAN("Ombak", "Pantai", NoiseGroup.NATURE, "waves"),
+    STREAM("Sungai", "Air mengalir", NoiseGroup.NATURE, "stream"),
+    WIND("Angin", "Angin kencang", NoiseGroup.NATURE, "wind"),
+    NIGHT("Kebun malam", "Jangkrik", NoiseGroup.NATURE, "night"),
+    BIRDS("Kebun pagi", "Kicau burung", NoiseGroup.NATURE, "birds"),
+    CITY("Perkotaan", "Lalu lintas", NoiseGroup.PLACE, "city"),
+    CAFE("Kafe", "Obrolan samar", NoiseGroup.PLACE, "cafe"),
+    FIRE("Api unggun", "Kayu terbakar", NoiseGroup.PLACE, "fire"),
+    TRAIN("Kereta", "Dari dalam gerbong", NoiseGroup.PLACE, "train"),
+}
+
+interface SoundSource {
+    fun fill(buffer: ShortArray)
+}
+
+class LoopSource(private val samples: ShortArray) : SoundSource {
+    private var position = 0
+
+    override fun fill(buffer: ShortArray) {
+        var done = 0
+        while (done < buffer.size) {
+            val count = minOf(buffer.size - done, samples.size - position)
+            samples.copyInto(buffer, done, position, position + count)
+            done += count
+            position = (position + count) % samples.size
+        }
+    }
+}
+
+class NoiseGenerator(private val kind: NoiseKind, private val random: Random = Random.Default) : SoundSource {
     private var brown = 0.0
-    private var slow = 0.0
-    private var drop = 0.0
-    private var position = 0L
     private val pink = DoubleArray(3)
 
-    fun fill(buffer: ShortArray) {
+    override fun fill(buffer: ShortArray) {
         for (index in buffer.indices) {
             buffer[index] = (next().coerceIn(-1.0, 1.0) * Short.MAX_VALUE * 0.9).toInt().toShort()
         }
@@ -28,18 +59,8 @@ class NoiseGenerator(private val kind: NoiseKind, private val rate: Int, private
         val white = random.nextDouble() * 2 - 1
         return when (kind) {
             NoiseKind.WHITE -> white * 0.35
-            NoiseKind.PINK -> pink(white)
             NoiseKind.BROWN -> brown(white)
-            NoiseKind.RAIN -> {
-                if (random.nextDouble() < 90.0 / rate) drop = random.nextDouble() * 0.5
-                drop *= 0.995
-                pink(white) * 0.7 + white * drop
-            }
-            NoiseKind.OCEAN -> {
-                val wave = 0.5 - 0.5 * kotlin.math.cos(2 * PI * position++ / (rate * 9.0))
-                slow += 0.08 * (white - slow)
-                brown(white) * (0.25 + wave) + slow * wave * wave
-            }
+            else -> pink(white)
         }
     }
 

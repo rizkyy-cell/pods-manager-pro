@@ -17,6 +17,7 @@ import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.NoiseMode
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.service.AmbientPlayer
 import io.github.rizkyycell.podsmanager.service.DirectLink
@@ -26,9 +27,10 @@ import io.github.rizkyycell.podsmanager.service.PodsService
 abstract class PodsTile : TileService() {
     protected fun show(label: String, detail: String, active: Boolean) {
         val tile = qsTile ?: return
+        val name = tr(label)
         tile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.label = label
+            tile.label = name
             tile.subtitle = detail
         } else {
             tile.label = detail
@@ -54,7 +56,12 @@ class BatteryTile : PodsTile() {
         val parts = listOf("L" to state.left, "R" to state.right, "C" to state.case)
             .filter { it.second.percent != null }
             .joinToString(" ") { (name, level) -> "$name${level.percent}" }
-        val detail = parts.ifEmpty { state.single?.let { "$it%" } ?: "Belum ada data" }
+        val solo = state.solo
+        val detail = when {
+            state.wired -> tr("Tersambung")
+            solo != null -> solo.percent?.let { "$it%" } ?: tr("Belum ada data")
+            else -> parts.ifEmpty { tr("Belum ada data") }
+        }
         show("Baterai TWS", detail, state.connected)
     }
 
@@ -64,11 +71,11 @@ class BatteryTile : PodsTile() {
 class PopupTile : PodsTile() {
     override fun onStartListening() {
         val state = PodsRepository.state.value
-        show("Popup TWS", if (state.connected) "Tampilkan" else "Terputus", false)
+        show("Popup TWS", tr(if (state.connected) "Tampilkan" else "Terputus"), false)
     }
 
     override fun onClick() {
-        if (PodsRepository.state.value.hasData) PodsService.popup(this) else open(MainActivity::class.java)
+        if (PodsRepository.state.value.ready) PodsService.popup(this) else open(MainActivity::class.java)
     }
 }
 
@@ -82,7 +89,7 @@ class AmbientTile : PodsTile() {
 
     private fun render() {
         val kind = AmbientPlayer.playing.value
-        show("Suara latar", kind?.label ?: "Mati", kind != null)
+        show("Suara latar", tr(kind?.label ?: "Mati"), kind != null)
     }
 }
 
@@ -103,7 +110,7 @@ object Pin {
         runCatching {
             context.getSystemService(StatusBarManager::class.java).requestAddTileService(
                 ComponentName(context, kind.type),
-                kind.label,
+                tr(kind.label),
                 Icon.createWithResource(context, kind.icon),
                 context.mainExecutor,
             ) { tiles(context, kinds.drop(1), onDone) }
@@ -131,6 +138,6 @@ class NoiseTile : PodsTile() {
     private fun render() {
         val link = DirectLink.status.value
         val ready = link.phase == LinkPhase.CONNECTED
-        show("Mode suara TWS", if (ready) link.noise?.label ?: "Siap" else "Belum aktif", ready)
+        show("Mode suara TWS", tr(if (ready) link.noise?.label ?: "Siap" else "Belum aktif"), ready)
     }
 }

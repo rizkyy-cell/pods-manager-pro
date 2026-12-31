@@ -10,6 +10,7 @@ import android.graphics.drawable.Drawable
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import io.github.rizkyycell.podsmanager.core.tr
 import java.io.File
 import java.io.IOException
 
@@ -33,7 +34,7 @@ object MediaFiles {
     fun import(context: Context, uri: Uri, slot: MediaSlot) {
         val temp = File(context.cacheDir, "${slot.fileName}.tmp")
         try {
-            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("File tidak bisa dibuka")
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("File tidak bisa dibuka"))
             input.use { source ->
                 temp.outputStream().use { target ->
                     val buffer = ByteArray(64 * 1024)
@@ -42,13 +43,13 @@ object MediaFiles {
                         val count = source.read(buffer)
                         if (count < 0) break
                         total += count
-                        if (total > MAX_BYTES) throw IOException("File terlalu besar, maksimal 60 MB")
+                        if (total > MAX_BYTES) throw IOException(tr("File terlalu besar, maksimal 60 MB"))
                         target.write(buffer, 0, count)
                     }
                 }
             }
             val valid = if (slot == MediaSlot.VIDEO || slot == MediaSlot.INTRO) isVideo(temp) else decode(temp, 64) != null
-            if (!valid) throw IOException("Format file tidak didukung")
+            if (!valid) throw IOException(tr("Format file tidak didukung"))
             val target = file(context, slot)
             target.delete()
             if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true)
@@ -56,6 +57,42 @@ object MediaFiles {
             temp.delete()
         }
     }
+
+    fun store(context: Context, image: Bitmap, target: File) {
+        val temp = File(context.cacheDir, "${target.name}.tmp")
+        try {
+            temp.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            target.delete()
+            if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true)
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun photo(context: Context, uri: Uri, maxSide: Int = 1_600): Bitmap? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                val scale = maxSide.toFloat() / maxOf(info.size.width, info.size.height)
+                if (scale < 1f) {
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1),
+                    )
+                }
+            }
+        } else {
+            val temp = File(context.cacheDir, "crop.tmp")
+            try {
+                context.contentResolver.openInputStream(uri)!!.use { source -> temp.outputStream().use { source.copyTo(it) } }
+                bitmap(temp, maxSide)
+            } finally {
+                temp.delete()
+            }
+        }
+    }.getOrNull()
+
+    fun moving(context: Context, uri: Uri): Boolean = context.contentResolver.getType(uri) in setOf("image/gif", "image/webp")
 
     fun themeFile(context: Context, theme: String, slot: MediaSlot) = File(context.filesDir, "theme_${theme}_${slot.fileName}")
 
@@ -70,11 +107,11 @@ object MediaFiles {
     }
 
     fun importTo(context: Context, uri: Uri, target: File) {
-        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("File tidak bisa dibuka")
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(tr("File tidak bisa dibuka"))
         val temp = File(context.cacheDir, "${target.name}.tmp")
         try {
             input.use { source -> temp.outputStream().use { source.copyTo(it) } }
-            val image = bitmap(temp, 900) ?: throw IOException("Format file tidak didukung")
+            val image = bitmap(temp, 900) ?: throw IOException(tr("Format file tidak didukung"))
             target.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally {
             temp.delete()

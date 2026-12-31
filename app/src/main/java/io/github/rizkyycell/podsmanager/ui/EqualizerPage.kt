@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.core.EqEffect
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.service.EffectState
 import io.github.rizkyycell.podsmanager.service.SoundEffects
@@ -89,7 +90,7 @@ fun EqualizerPage() {
     }
     PlayerCard()
     Group(settings.eqName, R.drawable.ic_sound) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+        Physical { Row(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
             EqCurve.frequencies.forEachIndexed { index, frequency ->
                 Band(frequency, settings.eqBands[index], Modifier.weight(1f)) { value ->
                     Prefs.update {
@@ -97,7 +98,7 @@ fun EqualizerPage() {
                     }
                 }
             }
-        }
+        } }
         ActionRow("Simpan efek ini", "Masuk ke rak Milikku", "Simpan", icon = R.drawable.ic_check) { naming = true }
     }
     Group("Penguat", R.drawable.ic_spark) {
@@ -112,7 +113,7 @@ fun EqualizerPage() {
     Library(settings.eqName, mine)
     Note("Sebagian pemutar musik tidak meneruskan suaranya ke equalizer Android, jadi efeknya bisa tidak terasa di sana.")
     if (naming) {
-        InputDialog("Simpan efek", "Nama", "Efekku ${mine.size + 1}", "Simpan", { naming = false }) { name ->
+        InputDialog("Simpan efek", "Nama", tr("Efekku") + " ${mine.size + 1}", "Simpan", { naming = false }) { name ->
             val item = EqEffect(EqCurve.clean(name).ifEmpty { "Efekku" }, settings.eqBands)
             store(mine.filter { it.name != item.name } + item)
             Prefs.update { it.copy(eqName = item.name) }
@@ -141,7 +142,7 @@ private fun Library(active: String, mine: List<EqEffect>) {
                     {
                         val clip = ClipData.newPlainText("Efek", EqCurve.encode(effect))
                         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
-                        Toast.makeText(context, "Kode efek tersalin", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr("Kode efek tersalin"), Toast.LENGTH_SHORT).show()
                     }
                 },
                 onDelete = if (shelf != Shelf.MINE) null else ({ store(mine - effect) }),
@@ -156,7 +157,7 @@ private fun Library(active: String, mine: List<EqEffect>) {
         InputDialog("Impor efek", "Kode efek", "", "Impor", { importing = false }) { text ->
             val item = EqCurve.decode(text)
             if (item == null) {
-                Toast.makeText(context, "Kode tidak dikenali", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("Kode tidak dikenali"), Toast.LENGTH_SHORT).show()
             } else {
                 store(mine.filter { it.name != item.name } + item)
                 importing = false
@@ -311,8 +312,8 @@ private fun Knob(name: String, value: Int, onChange: (Int) -> Unit) {
                 drawArc(palette.divider, 135f, 270f, false, from, box, style = style)
                 if (shown > 0f) drawArc(palette.accent, 135f, 2.7f * shown, false, from, box, style = style)
             }
-            Text(if (shown < 1f) "Mati" else "${shown.roundToInt()}", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(if (shown < 1f) tr("Mati") else "${shown.roundToInt()}", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-        Text(name, color = palette.muted, fontSize = 12.sp)
+        Text(tr(name), color = palette.muted, fontSize = 12.sp)
     }
 }

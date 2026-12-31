@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.ArtColor
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.MediaSlot
@@ -64,7 +65,7 @@ fun ThemesPage() {
         ThemeEditor(settings)
         Group("Simpan", R.drawable.ic_check) {
             if (active != null) {
-                ActionRow("Perbarui ${active.name}", "Timpa tema yang sedang dipakai", "Perbarui") {
+                ActionRow(tr("Perbarui {0}", active.name), "Timpa tema yang sedang dipakai", "Perbarui") {
                     ThemeStore.save(context, active.name, active.id)
                     editing = false
                 }
@@ -89,7 +90,7 @@ fun ThemesPage() {
         }
     }
     if (naming) {
-        InputDialog("Nama tema", "Nama", "Temaku ${custom.size + 1}", "Simpan", { naming = false }) { name ->
+        InputDialog("Nama tema", "Nama", tr("Temaku") + " ${custom.size + 1}", "Simpan", { naming = false }) { name ->
             ThemeStore.save(context, name, null)
             naming = false
             editing = false
@@ -116,7 +117,7 @@ private fun ThemeGrid(themes: List<PopupTheme>, settings: Settings, onAdd: (() -
                             .clip(RoundedCornerShape(22.dp))
                             .border(1.dp, palette.divider, RoundedCornerShape(22.dp)),
                         contentAlignment = Alignment.Center,
-                    ) { Icon(painterResource(R.drawable.ic_add), "Buat tema", Modifier.size(30.dp), palette.text) }
+                    ) { Icon(painterResource(R.drawable.ic_add), tr("Buat tema"), Modifier.size(30.dp), palette.text) }
                 }
             }
             if (pair.size == 1) Box(Modifier.weight(1f))
@@ -162,14 +163,14 @@ private fun ThemeCell(theme: PopupTheme, active: Boolean, modifier: Modifier, on
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                theme.name,
+                tr(theme.name),
                 color = palette.text,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (active) Text("Dipakai", color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            if (active) Text(tr("Dipakai"), color = palette.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -179,7 +180,7 @@ private fun ThemeEditor(settings: Settings) {
     val context = LocalContext.current
     val bump = { change: (Settings) -> Settings -> Prefs.update { change(it).copy(mediaVersion = it.mediaVersion + 1) } }
     val slot = if (settings.popupBackground == PopupBackground.VIDEO) MediaSlot.VIDEO else MediaSlot.IMAGE
-    val background = rememberMediaPicker(slot) { bump { it } }
+    val background = rememberMediaPicker(slot, if (slot == MediaSlot.IMAGE) 1.35f else null) { bump { it } }
     Group("Latar", R.drawable.ic_image) {
         Choice("Jenis", PopupBackground.entries.map { it to it.label }, settings.popupBackground) { value ->
             Prefs.update { it.copy(popupBackground = value) }
@@ -247,7 +248,7 @@ private fun ThemeEditor(settings: Settings) {
 @Composable
 private fun PhotoRow(settings: Settings, bump: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
-    val picker = rememberMediaPicker(MediaSlot.PODS) { bump { it.copy(podsPhoto = true) } }
+    val picker = rememberMediaPicker(MediaSlot.PODS, 1f) { bump { it.copy(podsPhoto = true) } }
     ActionRow("Foto TWS asli", "Satu foto menggantikan semua gambar", if (settings.podsPhoto) "Hapus" else "Pilih") {
         if (settings.podsPhoto) {
             MediaFiles.remove(context, MediaSlot.PODS)
@@ -262,7 +263,7 @@ private fun PhotoRow(settings: Settings, bump: ((Settings) -> Settings) -> Unit)
 private fun StickerRow(title: String, slot: MediaSlot, settings: Settings, bump: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     val used = slot.name in settings.stickers
-    val picker = rememberMediaPicker(slot) { bump { it.copy(stickers = it.stickers + slot.name) } }
+    val picker = rememberMediaPicker(slot, if (slot == MediaSlot.IMAGE) 1.35f else null) { bump { it.copy(stickers = it.stickers + slot.name) } }
     ActionRow(title, if (used) "Stiker dipakai" else "Gambar bawaan", if (used) "Hapus" else "Pilih") {
         if (used) {
             MediaFiles.remove(context, slot)

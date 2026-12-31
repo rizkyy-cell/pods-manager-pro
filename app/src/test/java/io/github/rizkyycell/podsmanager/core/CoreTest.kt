@@ -38,13 +38,17 @@ class CoreTest {
         val reading = ProximityParser.parse(message(0x20, 0xF7, 0x0F))!!
         assertNull(reading.right.percent)
         assertNull(reading.case.percent)
-        assertNull(reading.lidOpen)
+        assertNull(reading.lid)
     }
 
     @Test
     fun readsLidOnlyInsideCase() {
-        assertEquals(true, ProximityParser.parse(message(0x24, 0x77, 0x33, 0x31))!!.lidOpen)
-        assertEquals(false, ProximityParser.parse(message(0x24, 0x77, 0x33, 0x39))!!.lidOpen)
+        val open = ProximityParser.parse(message(0x24, 0x77, 0x33, 0x31))!!.lid
+        val closed = ProximityParser.parse(message(0x24, 0x77, 0x33, 0x39))!!.lid
+        assertEquals(true, LidCalibration.open(open, LidMode.NORMAL))
+        assertEquals(false, LidCalibration.open(closed, LidMode.NORMAL))
+        assertEquals(false, LidCalibration.open(open, LidMode.INVERTED))
+        assertNull(LidCalibration.open(open, LidMode.PRESENCE))
     }
 
     @Test
@@ -96,13 +100,15 @@ class CoreTest {
         repeat(50) { assertFalse(gate.tryShow(200L + it * 1_000)) }
     }
 
+    private fun PopupGate.lid(from: Long, open: Boolean) = repeat(3) { onBeacon(from + it * 200L, open, true, false) }
+
     @Test
     fun flickeringSignalsDoNotSpam() {
         val gate = PopupGate(cooldown = 0)
         gate.onConnected(0)
         assertTrue(gate.tryShow(0))
         for (t in 1_000L..60_000L step 1_000L) {
-            gate.onLid(t, (t / 1_000) % 2 == 0L)
+            gate.onBeacon(t, (t / 1_000) % 2 == 0L, true, false)
             assertFalse(gate.tryShow(t))
         }
         gate.onDisconnected(61_000)
@@ -111,19 +117,129 @@ class CoreTest {
     }
 
     @Test
-    fun popupReturnsAfterRealReopen() {
+    fun popupShowsOnEveryOpen() {
         val gate = PopupGate()
         gate.onConnected(0)
         assertTrue(gate.tryShow(0))
-        gate.onLid(40_000, false)
-        gate.onLid(45_000, true)
-        assertTrue(gate.tryShow(45_100))
-        gate.onDisconnected(50_000)
-        gate.onConnected(60_000)
-        assertFalse(gate.tryShow(60_100))
-        gate.onDisconnected(80_000)
-        gate.onConnected(90_000)
-        assertTrue(gate.tryShow(90_100))
+        gate.lid(1_000, true)
+        assertFalse(gate.tryShow(1_700))
+        var shown = 0
+        for (round in 1..5) {
+            val start = round * 8_000L
+            gate.lid(start, false)
+            assertFalse(gate.tryShow(start + 700))
+            gate.lid(start + 1_500, true)
+            if (gate.tryShow(start + 2_200)) shown++
+            assertFalse(gate.tryShow(start + 2_300))
+        }
+        assertEquals(5, shown)
+        gate.lid(50_000, false)
+        gate.lid(51_000, true)
+        assertTrue(gate.tryShow(51_700, visible = true))
+        gate.lid(52_000, false)
+        gate.lid(53_000, true)
+        assertTrue(gate.tryShow(53_700, visible = true))
+    }
+
+    @Test
+    fun popupReturnsWithSignal() {
+        val gate = PopupGate()
+        gate.onConnected(0)
+        assertTrue(gate.tryShow(0))
+        for (t in 1_000L..20_000L step 1_000L) gate.onBeacon(t, null, true, true)
+        assertFalse(gate.tryShow(20_100))
+        gate.onBeacon(30_000, null, true, true)
+        assertTrue(gate.tryShow(30_000))
+        gate.resume()
+        gate.onBeacon(90_000, null, true, true)
+        assertFalse(gate.tryShow(90_000))
+        gate.onBeacon(120_000, null, false, true)
+        assertFalse(gate.tryShow(120_000))
+    }
+
+    @Test
+    fun openCaseCountsWhenConnectPopupIsOff() {
+        val gate = PopupGate()
+        gate.onConnected(0, show = false)
+        assertFalse(gate.tryShow(100))
+        gate.onDisconnected(10_000)
+        gate.onConnected(20_000, show = false)
+        gate.lid(21_000, true)
+        assertTrue(gate.tryShow(21_700))
+        gate.onDisconnected(30_000)
+        gate.onConnected(40_000, show = false)
+        gate.onBeacon(41_000, null, false, false)
+        assertFalse(gate.tryShow(41_100))
+    }
+
+    @Test
+    fun calibrationFindsLidMeaning() {
+        fun samples(from: Long, vararg values: Int) = values.mapIndexed { index, value -> LidSample(from + index * 500L, value) }
+        val open = samples(0, 0x39, 0x31, 0x31, 0x32)
+        assertEquals(LidMode.NORMAL, LidCalibration.decide(open, samples(10_000, 0x31, 0x39, 0x39, 0x3A), 20_000))
+        assertEquals(LidMode.INVERTED, LidCalibration.decide(samples(0, 0x3A, 0x3A), samples(10_000, 0x32, 0x32), 20_000))
+        assertEquals(LidMode.PRESENCE, LidCalibration.decide(open, emptyList(), 20_000))
+        assertEquals(LidMode.PRESENCE, LidCalibration.decide(open, samples(10_000, 0x31, 0x31), 20_000))
+        assertNull(LidCalibration.decide(open, samples(18_000, 0x31, 0x31, 0x31, 0x31), 20_000))
+        assertNull(LidCalibration.decide(emptyList(), open, 20_000))
+    }
+
+    @Test
+    fun scanSlowsDownWhenNotNeeded() {
+        fun pace(screen: Boolean, visible: Boolean = false, inCase: Boolean = false, saver: Boolean = true, wear: Boolean = false) =
+            scanPace(true, screen, visible, false, inCase, saver, wear)
+        assertEquals(ScanPace.FAST, pace(true, visible = true))
+        assertEquals(ScanPace.BALANCED, pace(true, inCase = true))
+        assertEquals(ScanPace.LOW, pace(true))
+        assertEquals(ScanPace.BURST, pace(false))
+        assertEquals(ScanPace.LOW, pace(false, wear = true))
+        assertEquals(ScanPace.LOW, pace(false, saver = false))
+        assertEquals(ScanPace.OFF, scanPace(false, true, true, true, true, true, true))
+    }
+
+    @Test
+    fun recognizesDeviceKinds() {
+        assertEquals(DeviceKind.TWS, Devices.detect("MINIBEST M8 Pro ANC", 0x0404, 0x2720))
+        assertEquals(DeviceKind.HEADPHONE, Devices.detect("AirPods", null, 0x0A20))
+        assertEquals(DeviceKind.HEADPHONE, Devices.detect("WH-1000XM5", 0x0404, null))
+        assertEquals(DeviceKind.HEADPHONE, Devices.detect("Apa saja", 0x0418, null))
+        assertEquals(DeviceKind.TWS, Devices.detect("Galaxy Buds2", 0x0418, null))
+        assertEquals(DeviceKind.HEADSET, Devices.detect("WI-C100", 0x0404, null))
+        val saved = Devices.choose(Devices.choose("", "AA:BB", DeviceKind.HEADPHONE), "CC:DD", DeviceKind.HEADSET)
+        assertEquals(DeviceKind.HEADPHONE, Devices.chosen(saved, "AA:BB"))
+        assertNull(Devices.chosen(Devices.choose(saved, "AA:BB", null), "AA:BB"))
+        assertEquals(DeviceKind.HEADSET, Devices.chosen(Devices.choose(saved, "AA:BB", null), "CC:DD"))
+    }
+
+    @Test
+    fun cropStaysInsideImage() {
+        var box = CropBox(1_600, 900, 1.35f)
+        assertEquals(900, box.area().height)
+        repeat(20) { box = box.moved(0.4f, -0.3f, 1.2f) }
+        repeat(20) { box = box.moved(-0.9f, 0.9f, 0.7f) }
+        val area = box.area()
+        assertTrue(area.left >= 0 && area.top >= 0)
+        assertTrue(area.left + area.width <= 1_600 && area.top + area.height <= 900)
+        assertEquals(1.35f, area.width.toFloat() / area.height, 0.02f)
+    }
+
+    @Test
+    fun translationsFillValues() {
+        assertEquals("Sisa 5 mnt", tr("Sisa {0} mnt", 5))
+        Lang.words = mapOf("Sisa {0} mnt" to "{0} min left")
+        assertEquals("5 min left", tr("Sisa {0} mnt", 5))
+        assertEquals("Tidak ada", tr("Tidak ada"))
+        Lang.words = emptyMap()
+    }
+
+    @Test
+    fun loopsRecordingWithoutGap() {
+        val source = LoopSource(shortArrayOf(1, 2, 3))
+        val buffer = ShortArray(5)
+        source.fill(buffer)
+        assertEquals(listOf<Short>(1, 2, 3, 1, 2), buffer.toList())
+        source.fill(buffer)
+        assertEquals(listOf<Short>(3, 1, 2, 3, 1), buffer.toList())
     }
 
     @Test
@@ -324,9 +440,9 @@ class CoreTest {
 
     @Test
     fun noiseStaysInRangeAndMakesSound() {
-        NoiseKind.entries.forEach { kind ->
+        NoiseKind.entries.filter { it.file == null }.forEach { kind ->
             val buffer = ShortArray(44_100)
-            NoiseGenerator(kind, 44_100, kotlin.random.Random(1)).fill(buffer)
+            NoiseGenerator(kind, kotlin.random.Random(1)).fill(buffer)
             assertTrue(buffer.any { it > 500 })
             assertTrue(buffer.count { it == Short.MAX_VALUE || it == (-Short.MAX_VALUE).toShort() } < 441)
         }

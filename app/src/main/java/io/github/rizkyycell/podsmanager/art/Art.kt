@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.util.LruCache
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.data.ArtColor
 
 enum class ArtKind(val white: Int, val black: Int, val frames: Int, val columns: Int) {
@@ -17,6 +18,17 @@ enum class ArtKind(val white: Int, val black: Int, val frames: Int, val columns:
     LID(R.drawable.art_lid_white, R.drawable.art_lid_black, 8, 4),
     SPIN_BUD(R.drawable.art_spin_bud_white, R.drawable.art_spin_bud_black, 24, 6),
     SPIN_CASE(R.drawable.art_spin_case_white, R.drawable.art_spin_case_black, 24, 6),
+    HEADPHONE(R.drawable.art_headphone_white, R.drawable.art_headphone_black, 1, 1),
+    WIRED(R.drawable.art_wired_white, R.drawable.art_wired_black, 1, 1),
+    ;
+
+    companion object {
+        fun of(kind: DeviceKind): ArtKind = when (kind) {
+            DeviceKind.TWS -> CASE
+            DeviceKind.HEADPHONE -> HEADPHONE
+            DeviceKind.HEADSET, DeviceKind.WIRED -> WIRED
+        }
+    }
 }
 
 object Art {

@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,14 +33,19 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.BuildConfig
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.DeviceKind
+import io.github.rizkyycell.podsmanager.core.Devices
 import io.github.rizkyycell.podsmanager.core.NoiseMode
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Accent
 import io.github.rizkyycell.podsmanager.data.Access
 import io.github.rizkyycell.podsmanager.data.CrashLog
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.NoticeStyle
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.data.ServiceStatus
 import io.github.rizkyycell.podsmanager.data.StatusIcon
 import io.github.rizkyycell.podsmanager.data.ThemeMode
 import io.github.rizkyycell.podsmanager.service.DirectLink
@@ -47,6 +53,7 @@ import io.github.rizkyycell.podsmanager.service.LinkPhase
 import io.github.rizkyycell.podsmanager.service.PodsService
 import io.github.rizkyycell.podsmanager.update.UpdateState
 import io.github.rizkyycell.podsmanager.update.Updater
+import kotlinx.coroutines.delay
 
 @Composable
 fun SettingsTab() {
@@ -57,14 +64,23 @@ fun SettingsTab() {
     val update by Updater.state.collectAsStateWithLifecycle()
     var cache by remember { mutableStateOf(MediaFiles.cacheSize(context)) }
 
-    PageTitle("Pengaturan", R.drawable.ic_settings)
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) LanguageDialog { choosing = false }
+
+    PageTitle("Setelan", R.drawable.ic_settings)
     Group("TWS", R.drawable.ic_buds) {
         SwitchRow("Pantau baterai", "Tetap membaca saat aplikasi ditutup", settings.monitor, R.drawable.ic_battery) { value ->
             Prefs.update { it.copy(monitor = value) }
             PodsService.sync(context)
         }
-        LinkRow("Perangkat", state.shownName ?: "Belum ada TWS", R.drawable.ic_device) { navigator.open(Page.DEVICES) }
+        if (settings.monitor) {
+            Choice("Kecepatan pantau", listOf(true to "Hemat baterai", false to "Cepat"), settings.saver) { value ->
+                Prefs.update { it.copy(saver = value) }
+            }
+        }
+        LinkRow("Perangkat", state.shownName ?: "Belum ada perangkat", R.drawable.ic_device) { navigator.open(Page.DEVICES) }
         LinkRow("Tombol TWS", if (settings.buttonsOn) "Aktif" else "Mati", R.drawable.ic_button) { navigator.open(Page.BUTTONS) }
+        LinkRow("Saat tersambung", "Musik, volume, notifikasi, dan aplikasi", R.drawable.ic_automatic) { navigator.open(Page.CONNECT) }
         LinkRow("Peringatan baterai", "Lemah, penuh, dan tidak mengisi", R.drawable.ic_battery) { navigator.open(Page.ALERTS) }
     }
     Group("Widget dan notifikasi", R.drawable.ic_widget) {
@@ -72,6 +88,7 @@ fun SettingsTab() {
         LinkRow("Notifikasi", settings.noticeStyle.label, R.drawable.ic_bell) { navigator.open(Page.NOTICE) }
     }
     Group("Tampilan aplikasi", R.drawable.ic_theme) {
+        LinkRow("Bahasa", Languages.name(settings.language) ?: "Ikuti bahasa HP", R.drawable.ic_language) { choosing = true }
         Choice("Mode warna", ThemeMode.entries.map { it to it.label }, settings.theme) { value ->
             Prefs.update { it.copy(theme = value) }
         }
@@ -90,12 +107,18 @@ fun SettingsTab() {
     }
     Group("Aplikasi", R.drawable.ic_settings) {
         val busy = update is UpdateState.Checking || update is UpdateState.Downloading
-        ActionRow("Versi ${BuildConfig.VERSION_NAME}", updateText(update), "Cek update", !busy, R.drawable.ic_update) {
+        ActionRow(tr("Versi {0}", BuildConfig.VERSION_NAME), updateText(update), "Cek update", !busy, R.drawable.ic_update) {
             Updater.check(manual = true)
+        }
+        SwitchRow("Update otomatis", "Saat HP dicas dan memakai Wi-Fi", settings.autoUpdate) { value ->
+            Prefs.update { it.copy(autoUpdate = value) }
+        }
+        if (settings.autoUpdate && !Updater.canInstall(context)) {
+            ActionRow("Izin memasang aplikasi", "Diperlukan untuk update otomatis", "Izinkan") { openInstallSettings(context) }
         }
         LinkRow("Izin aplikasi", "Lihat yang belum aktif", R.drawable.ic_shield) { navigator.open(Page.PERMISSIONS) }
         LinkRow("Bantuan", "Popup tidak muncul dan pertanyaan lain", R.drawable.ic_help) { navigator.open(Page.GUIDE) }
-        LinkRow("Diagnosa", "Catatan sinyal untuk melapor", R.drawable.ic_log) { navigator.open(Page.LOG) }
+        LinkRow("Laporan masalah", "Catatan sinyal untuk dikirim", R.drawable.ic_log) { navigator.open(Page.LOG) }
         ActionRow("File sementara", Formatter.formatShortFileSize(context, cache), "Hapus", cache > 0, R.drawable.ic_trash) {
             MediaFiles.clearCache(context)
             cache = MediaFiles.cacheSize(context)
@@ -118,8 +141,19 @@ fun DevicesPage() {
         paired.forEach { (address, name) ->
             DeviceRow(name, settings.deviceAddress == address) { Prefs.update { it.copy(deviceAddress = address) } }
         }
-        LinkRow("Tambah TWS", "Sambungkan lewat pengaturan Bluetooth", R.drawable.ic_add) {
+        LinkRow("Tambah perangkat", "Sambungkan lewat pengaturan Bluetooth", R.drawable.ic_add) {
             runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) }
+        }
+    }
+    val address = state.deviceAddress
+    if (address != null && !state.wired) {
+        Group("Jenis perangkat", R.drawable.ic_headset) {
+            val options = listOf<Pair<DeviceKind?, String>>(null to "Otomatis") +
+                listOf(DeviceKind.TWS, DeviceKind.HEADPHONE, DeviceKind.HEADSET).map { it to it.label }
+            Choice("Jenis", options, Devices.chosen(settings.kinds, address)) { value ->
+                Prefs.update { it.copy(kinds = Devices.choose(it.kinds, address, value)) }
+            }
+            Note("Mengubah gambar dan cara baterai ditampilkan. Pilih sendiri kalau salah terdeteksi.")
         }
     }
     Group("Nama dan sisi", R.drawable.ic_edit) {
@@ -130,7 +164,7 @@ fun DevicesPage() {
                 Prefs.update { it.copy(customName = name) }
                 PodsRepository.rename(name)
             },
-            label = { Text("Nama TWS di aplikasi") },
+            label = { Text(tr("Nama perangkat di aplikasi")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
@@ -140,7 +174,7 @@ fun DevicesPage() {
     }
     Group("Info", R.drawable.ic_help) {
         InfoRow("Status", if (state.connected) "Tersambung" else "Terputus")
-        InfoRow("Kode model", state.model?.let { "0x%04X".format(it) } ?: "Belum terbaca")
+        InfoRow("Model", state.model?.let { "%s 0x%04X".format(Devices.model(it).orEmpty(), it).trim() } ?: "Belum terbaca")
         InfoRow("Sinyal", state.rssi?.let { "$it dBm" } ?: "–")
         InfoRow("Sensor telinga", if (state.earSeen) "Terbaca" else "Belum terbaca")
     }
@@ -151,7 +185,7 @@ fun DevicesPage() {
 private fun NoiseGroup() {
     val settings by Prefs.settings.collectAsStateWithLifecycle()
     val link by DirectLink.status.collectAsStateWithLifecycle()
-    Group("Mode ANC, uji coba", R.drawable.ic_ear) {
+    Group("Peredam bising (uji coba)", R.drawable.ic_ear) {
         val detail = when {
             !settings.directLink -> "Sambungan langsung ke TWS, belum tentu didukung"
             link.phase == LinkPhase.CONNECTED -> "Tersambung"
@@ -209,17 +243,19 @@ fun AlertsPage() {
     }
 }
 
-private val questions = listOf(
-    "Popup tidak muncul" to "Pastikan izin tampil di atas aplikasi lain dan berjalan di latar aktif. Di Infinix, Tecno, dan itel, " +
-        "nyalakan juga mulai otomatis di Phone Master.",
-    "Popup terlalu sering" to "Naikkan jeda antar popup, atau matikan Saat tersambung di tab Popup.",
-    "Angka baterai kelipatan 10" to "TWS memang mengirimnya per 10%. Aplikasi lain juga menerima data yang sama.",
-    "Case tidak berubah" to "Data case paling akurat saat salah satu earbud ada di dalamnya. Jam di sebelah tulisan Case " +
-        "menunjukkan data terakhir.",
-    "Tombol TWS tidak berubah" to "Coba Tes tombol dulu. Kalau perintahnya terbaca, izinkan akses notifikasi lalu putar musik.",
-    "Equalizer tidak terasa" to "Tutup equalizer lain, lalu putar ulang lagunya. Beberapa pemutar tidak mendukungnya.",
-    "Widget tidak berubah" to "Nyalakan Pantau baterai dan izin berjalan di latar.",
-)
+private val questions: List<Pair<String, String>>
+    get() = listOf(
+        "Popup tidak muncul" to tr("Pastikan izin tampil di atas aplikasi lain dan berjalan di latar aktif.") +
+            if (AutoStart.needed) " " + tr(AutoStart.guide) else "",
+        "Popup jarang muncul saat case dibuka" to "Jalankan Kalibrasi buka case di tab Popup.",
+        "Popup terlalu sering" to "Naikkan jeda antar popup, atau matikan Saat tersambung di tab Popup.",
+        "Aplikasi boros baterai" to "Pilih Hemat baterai di Setelan, lalu matikan sambungan langsung dan jeda saat tertidur kalau tidak dipakai.",
+        "Angka baterai kelipatan 10" to "TWS memang mengirimnya per 10%. Aplikasi lain juga menerima data yang sama.",
+        "Case tidak berubah" to "Data case paling akurat saat salah satu earbud ada di dalamnya. Jam di sebelah tulisan Case menunjukkan data terakhir.",
+        "Tombol TWS tidak berubah" to "Coba Tes tombol dulu. Kalau perintahnya terbaca, izinkan akses notifikasi lalu putar musik.",
+        "Equalizer tidak terasa" to "Tutup equalizer lain, lalu putar ulang lagunya. Beberapa pemutar tidak mendukungnya.",
+        "Widget tidak berubah" to "Nyalakan Pantau baterai dan izin berjalan di latar.",
+    )
 
 @Composable
 fun GuidePage() {
@@ -232,7 +268,7 @@ fun GuidePage() {
     }
     Group("Masih bermasalah", R.drawable.ic_log) {
         LinkRow("Cek izin", null, R.drawable.ic_shield) { navigator.open(Page.PERMISSIONS) }
-        LinkRow("Kirim catatan Diagnosa", null, R.drawable.ic_log) { navigator.open(Page.LOG) }
+        LinkRow("Kirim laporan masalah", null, R.drawable.ic_log) { navigator.open(Page.LOG) }
     }
 }
 
@@ -243,17 +279,33 @@ fun LogPage() {
     Group("Catatan sinyal", R.drawable.ic_log) {
         ActionRow("Salin", "Lalu tempel saat melapor", "Salin") { copyLog(context, log) }
         ActionRow("Bagikan", "Kirim lewat aplikasi lain", "Bagikan", icon = R.drawable.ic_share) {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report(log))
-            context.startActivity(Intent.createChooser(send, "Kirim Diagnosa"))
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report(context, log))
+            context.startActivity(Intent.createChooser(send, tr("Kirim laporan masalah")))
         }
         ActionRow("Hapus", "Mulai catatan baru", "Hapus", icon = R.drawable.ic_trash) {
             PodsRepository.clearLog()
             CrashLog.clear()
         }
     }
+    Group("Keadaan sekarang", R.drawable.ic_shield) {
+        var tick by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(2_000)
+                tick++
+            }
+        }
+        Text(
+            remember(tick) { health(context).joinToString("\n") },
+            color = LocalPalette.current.muted,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(vertical = 12.dp),
+        )
+    }
     Group("Isi", R.drawable.ic_chart) {
         Text(
-            if (log.isEmpty()) "Belum ada sinyal" else log.take(40).joinToString("\n"),
+            if (log.isEmpty()) tr("Belum ada sinyal") else log.take(40).joinToString("\n"),
             color = LocalPalette.current.muted,
             fontSize = 11.sp,
             lineHeight = 16.sp,
@@ -272,7 +324,7 @@ private fun DeviceRow(name: String, selected: Boolean, onClick: () -> Unit) {
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, color = LocalPalette.current.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(tr(name), color = LocalPalette.current.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
         RadioButton(selected = selected, onClick = null)
     }
 }
@@ -281,28 +333,49 @@ private fun updateText(state: UpdateState): String = when (state) {
     UpdateState.Idle -> "Dicek otomatis saat aplikasi dibuka"
     UpdateState.Checking -> "Sedang mengecek"
     UpdateState.Latest -> "Sudah versi terbaru"
-    is UpdateState.Available -> "Versi ${state.release.version} tersedia"
-    is UpdateState.Downloading -> "Mengunduh ${(state.progress * 100).toInt()}%"
+    is UpdateState.Available -> tr("Versi {0} tersedia", state.release.version)
+    is UpdateState.Downloading -> tr("Mengunduh {0}%", (state.progress * 100).toInt())
     is UpdateState.Installing -> "Memasang update"
     is UpdateState.Failed -> state.message
 }
 
-private fun report(log: List<String>): String {
+private fun health(context: Context): List<String> {
+    val settings = Prefs.settings.value
+    val state = PodsRepository.state.value
+    fun mark(value: Boolean) = if (value) "ya" else "tidak"
+    return listOf(
+        "Pemantauan: ${mark(settings.monitor)}, layanan jalan: ${mark(ServiceStatus.running)}",
+        "Izin Bluetooth: ${mark(Access.bluetooth(context))}, latar: ${mark(Access.background(context))}, " +
+            "popup: ${mark(Access.overlay(context))}, notifikasi: ${mark(Access.notifications(context))}",
+        "Perangkat audio tersambung: ${ServiceStatus.devices.joinToString().ifEmpty { "tidak ada" }}",
+        "Tersambung di aplikasi: ${mark(state.connected)}, jenis: ${state.kind.name}",
+        "Scan: ${ServiceStatus.pace.label}, ${if (settings.saver) "hemat" else "cepat"}, masalah: ${ServiceStatus.scanError ?: "tidak ada"}",
+        "Sinyal terakhir: ${ServiceStatus.beaconAge()?.let { "$it detik lalu" } ?: "belum ada"}",
+        "Case: ${settings.lidMode.name}, ${when (ServiceStatus.lidOpen) {
+            true -> "terbuka"
+            false -> "tertutup"
+            null -> "belum terbaca"
+        }}",
+    )
+}
+
+private fun report(context: Context, log: List<String>): String {
     val state = PodsRepository.state.value
     val crash = CrashLog.read()?.let { listOf("Crash terakhir:", it) }.orEmpty()
     val header = listOf(
         "Pods Manager Pro ${BuildConfig.VERSION_NAME}",
         "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
         "TWS ${state.deviceName}, model ${state.model?.let { "0x%04X".format(it) }}",
-        state.summary(),
+        "Baterai L ${state.left.percent} R ${state.right.percent} C ${state.case.percent} tunggal ${state.single}" +
+            if (state.connected) "" else " (data lama)",
         "Status dipakai pernah terbaca: ${if (state.earSeen) "ya" else "tidak"}",
     )
-    return (header + log + crash).joinToString("\n")
+    return (header + health(context) + log + crash).joinToString("\n")
 }
 
 private fun copyLog(context: Context, log: List<String>) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Diagnosa", report(log)))
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Laporan", report(context, log)))
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        Toast.makeText(context, "Tersalin", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr("Tersalin"), Toast.LENGTH_SHORT).show()
     }
 }

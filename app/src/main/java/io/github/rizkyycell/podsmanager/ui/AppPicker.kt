@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Apps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,8 +33,8 @@ fun AppPicker(title: String, selected: Set<String>, onPick: (String) -> Unit, on
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(title) },
-        confirmButton = { TextButton(onClick = onClose) { Text("Selesai") } },
+        title = { Text(tr(title)) },
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Selesai")) } },
         text = {
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(apps, key = { it.first }) { (name, label) ->

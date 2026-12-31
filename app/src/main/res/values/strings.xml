@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Pods Manager Pro</string>
+    <string name="app_name" translatable="false">Pods Manager Pro</string>
+    <string name="label_widget_edit">Edit widget</string>
+    <string name="label_widget_wide">Wide battery</string>
+    <string name="label_widget_small">Small battery</string>
+    <string name="label_widget_strip">Battery strip</string>
+    <string name="label_widget_tiny">Mini battery</string>
+    <string name="label_reader">Read notifications</string>
+    <string name="label_tile_battery">Earbud battery</string>
+    <string name="label_tile_popup">Battery popup</string>
+    <string name="label_tile_ambient">Ambient sound</string>
+    <string name="label_tile_noise">Noise mode</string>
 </resources>

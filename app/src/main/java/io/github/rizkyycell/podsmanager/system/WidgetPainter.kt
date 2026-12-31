@@ -20,6 +20,7 @@ import io.github.rizkyycell.podsmanager.art.Art
 import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.art.BatteryPaint
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.ArtColor
 import io.github.rizkyycell.podsmanager.data.MediaFiles
 import io.github.rizkyycell.podsmanager.data.NowPlaying
@@ -30,7 +31,7 @@ import io.github.rizkyycell.podsmanager.data.WidgetLook
 import io.github.rizkyycell.podsmanager.data.WidgetStyle
 import java.io.File
 
-private enum class Spot(val label: String) { PHONE("HP"), LEFT("L"), RIGHT("R"), CASE("Case"), SINGLE("TWS") }
+private enum class Spot(val label: String) { PHONE("HP"), LEFT("L"), RIGHT("R"), CASE("Case"), SINGLE("") }
 
 private data class Cell(val spot: Spot, val level: PodLevel)
 
@@ -44,10 +45,10 @@ class WidgetPainter(
     private val words = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     private val dark = isDark()
-    val ink = if (dark) Color.WHITE else Color.rgb(17, 17, 19)
-    private val muted = if (dark) Color.argb(190, 255, 255, 255) else Color.argb(170, 0, 0, 0)
+    val ink = if (look.ink != 0) look.ink else if (dark) Color.WHITE else Color.rgb(17, 17, 19)
+    private val muted = if (look.ink != 0) ColorUtils.setAlphaComponent(look.ink, 190) else if (dark) Color.argb(190, 255, 255, 255) else Color.argb(170, 0, 0, 0)
     private val track = if (dark) Color.argb(56, 255, 255, 255) else Color.argb(36, 0, 0, 0)
-    private val good = if (dark) 0xFF7FD6A0.toInt() else 0xFF2F8F57.toInt()
+    private val good = if (look.bar != 0) look.bar else if (dark) 0xFF7FD6A0.toInt() else 0xFF2F8F57.toInt()
     private val art: ArtColor = Prefs.settings.value.art
     private var unit = 1f
 
@@ -90,18 +91,20 @@ class WidgetPainter(
             val percent = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
             add(Cell(Spot.PHONE, PodLevel(percent, charging = battery?.isCharging == true)))
         }
-        if (state.hasPods || state.single == null) {
-            add(Cell(Spot.LEFT, state.left))
-            add(Cell(Spot.RIGHT, state.right))
-            add(Cell(Spot.CASE, state.case))
+        val solo = state.solo
+        if (solo != null) {
+            add(Cell(Spot.SINGLE, solo))
         } else {
-            add(Cell(Spot.SINGLE, PodLevel(state.single)))
+            val all = !look.left && !look.right && !look.case && !look.phone
+            if (look.left || all) add(Cell(Spot.LEFT, state.left))
+            if (look.right || all) add(Cell(Spot.RIGHT, state.right))
+            if (look.case || all) add(Cell(Spot.CASE, state.case))
         }
     }
 
     private fun background(canvas: Canvas, box: RectF) {
         val alpha = look.opacity.coerceIn(0, 100) * 255 / 100
-        val radius = u(24).coerceAtMost(box.height() / 2)
+        val radius = u(look.corner).coerceAtMost(box.height() / 2)
         paint.reset()
         paint.isAntiAlias = true
         paint.isFilterBitmap = true
@@ -181,8 +184,8 @@ class WidgetPainter(
             icon(canvas, cell.spot, RectF(x - size, middle - size, x + size, middle + size))
             if (look.percent) text(canvas, value, x, y + radius * 0.54f, radius * 0.36f, ink, true)
         } else {
-            text(canvas, if (look.percent) value else cell.spot.label, x, y + radius * 0.06f, radius * 0.5f, ink, true)
-            if (look.percent) text(canvas, cell.spot.label, x, y + radius * 0.48f, radius * 0.3f, muted, false)
+            text(canvas, if (look.percent) value else tr(cell.spot.label), x, y + radius * 0.06f, radius * 0.5f, ink, true)
+            if (look.percent) text(canvas, tr(cell.spot.label), x, y + radius * 0.48f, radius * 0.3f, muted, false)
         }
         if (cell.level.charging) BatteryPaint.bolt(canvas, x, y - radius + stroke / 2, radius * 0.42f, ink, paint)
     }
@@ -209,7 +212,7 @@ class WidgetPainter(
                 canvas.restore()
             }
             val size = height * 0.44f
-            val name = if (look.picture) "" else cell.spot.label
+            val name = if (look.picture) "" else tr(cell.spot.label)
             if (name.isNotEmpty()) text(canvas, name, bar.left + u(10), bar.centerY() + size * 0.36f, size, ink, true, Paint.Align.LEFT)
             if (look.percent) {
                 val value = cell.level.percent?.let { "$it%" } ?: "–"
@@ -232,7 +235,7 @@ class WidgetPainter(
             if (look.picture && area.height() > u(12)) {
                 icon(canvas, cell.spot, area)
             } else {
-                text(canvas, cell.spot.label, area.centerX(), area.centerY() + u(5), u(15), muted, true)
+                text(canvas, tr(cell.spot.label), area.centerX(), area.centerY() + u(5), u(15), muted, true)
             }
             val top = box.bottom - foot + u(3)
             battery(canvas, cell.level, area.centerX(), top + u(6), u(26), u(12))
@@ -258,7 +261,7 @@ class WidgetPainter(
                 left += size + u(8)
             }
             if (!look.picture || box.width() > u(150)) {
-                text(canvas, cell.spot.label, left, y + u(5), u(14), ink, false, Paint.Align.LEFT)
+                text(canvas, tr(cell.spot.label), left, y + u(5), u(14), ink, false, Paint.Align.LEFT)
             }
             battery(canvas, cell.level, box.right - u(13), y, u(26), u(12))
             if (look.percent) {
@@ -279,7 +282,7 @@ class WidgetPainter(
                 icon(canvas, cell.spot, RectF(x, area.centerY() - size / 2, x + size, area.centerY() + size / 2))
                 x += size + u(3)
             } else {
-                text(canvas, cell.spot.label, x, area.centerY() + u(5), u(13), muted, true, Paint.Align.LEFT)
+                text(canvas, tr(cell.spot.label), x, area.centerY() + u(5), u(13), muted, true, Paint.Align.LEFT)
                 x += u(if (cell.spot == Spot.CASE) 34 else 16)
             }
             if (look.percent) {
@@ -294,8 +297,8 @@ class WidgetPainter(
 
     private fun minimal(canvas: Canvas, box: RectF) {
         val lowest = listOf(state.left, state.right).filter { it.percent != null }.minByOrNull { it.percent!! }
-        val level = lowest ?: PodLevel(state.single)
-        val case = state.case.percent
+        val level = state.solo ?: lowest ?: PodLevel()
+        val case = state.case.percent.takeIf { look.case && state.solo == null }
         val size = minOf(box.height() * 0.62f, box.width() * 0.32f)
         val value = level.percent?.toString() ?: "–"
         val y = box.centerY() + size * 0.3f
@@ -305,7 +308,7 @@ class WidgetPainter(
         val x = box.left + words.measureText(value) + u(3)
         if (level.percent != null) text(canvas, "%", x, y, size * 0.45f, muted, true, Paint.Align.LEFT)
         if (look.percent && case != null) {
-            text(canvas, "Case", box.right, box.centerY() - u(3), u(12), muted, false, Paint.Align.RIGHT)
+            text(canvas, tr("Case"), box.right, box.centerY() - u(3), u(12), muted, false, Paint.Align.RIGHT)
             text(canvas, "$case%", box.right, box.centerY() + u(14), u(15), ink, true, Paint.Align.RIGHT)
         }
     }
@@ -325,9 +328,9 @@ class WidgetPainter(
         val align = if (square) Paint.Align.CENTER else Paint.Align.LEFT
         val x = if (square) box.centerX() else left
         val top = if (square) area.bottom + u(15) else box.top + u(18)
-        text(canvas, now?.title?.ifEmpty { null } ?: "Tidak ada musik", x, top, u(14), ink, true, align, width)
+        text(canvas, now?.title?.ifEmpty { null } ?: tr("Tidak ada musik"), x, top, u(14), ink, true, align, width)
         if (!square) {
-            val artist = now?.artist?.ifEmpty { null } ?: "Putar lagu dulu"
+            val artist = now?.artist?.ifEmpty { null } ?: tr("Putar lagu dulu")
             text(canvas, artist, x, top + u(16), u(12), muted, false, align, width)
         }
         if (!square && state.headline != null && controls > 0f) {
@@ -363,8 +366,8 @@ class WidgetPainter(
     }
 
     private fun title(canvas: Canvas, box: RectF, size: Float) {
-        val name = state.shownName ?: "Belum ada TWS"
-        val value = if (state.connected) name else "$name · terputus"
+        val name = state.shownName ?: tr("Belum ada perangkat")
+        val value = if (state.connected) name else "$name · " + tr("Terputus")
         text(canvas, value, box.left, box.top + size, size, muted, true, Paint.Align.LEFT, box.width())
     }
 
@@ -377,7 +380,8 @@ class WidgetPainter(
     private fun icon(canvas: Canvas, spot: Spot, box: RectF) {
         when (spot) {
             Spot.LEFT, Spot.RIGHT -> Art.draw(canvas, Art.sheet(context, ArtKind.BUD, art), ArtKind.BUD, 0, spot == Spot.RIGHT, box)
-            Spot.CASE, Spot.SINGLE -> Art.draw(canvas, Art.sheet(context, ArtKind.CASE, art), ArtKind.CASE, 0, false, box)
+            Spot.CASE -> Art.draw(canvas, Art.sheet(context, ArtKind.CASE, art), ArtKind.CASE, 0, false, box)
+            Spot.SINGLE -> ArtKind.of(state.kind).let { Art.draw(canvas, Art.sheet(context, it, art), it, 0, false, box) }
             Spot.PHONE -> phone(canvas, box)
         }
     }

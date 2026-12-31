@@ -53,7 +53,9 @@ import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.ArtColor
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.Prefs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,6 +68,8 @@ fun Welcome(onDone: () -> Unit) {
     val steps = permissionSteps()
     var index by rememberSaveable { mutableIntStateOf(0) }
     val last = INTRO + steps.size
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) LanguageDialog { choosing = false }
     val step = steps.getOrNull(index - INTRO)
     BackHandler(index > 0) { index-- }
     LaunchedEffect(step?.done) {
@@ -119,9 +123,15 @@ fun Welcome(onDone: () -> Unit) {
                 else -> Pill(step.action, modifier = Modifier.fillMaxWidth(), onClick = step.request)
             }
             Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+                if (index == 0) {
+                    TextButton(onClick = { choosing = true }) {
+                        Icon(painterResource(R.drawable.ic_language), null, Modifier.padding(end = 8.dp).size(18.dp), palette.muted)
+                        Text(Languages.name(Languages.code).orEmpty(), color = palette.muted)
+                    }
+                }
                 if (index in 1 until last && step?.done != true) {
                     TextButton(onClick = { if (index < INTRO) index = INTRO else index++ }) {
-                        Text(if (step?.needed == true) "Nanti saja" else "Lewati", color = palette.muted)
+                        Text(tr(if (step?.needed == true) "Nanti saja" else "Lewati"), color = palette.muted)
                     }
                 }
             }
@@ -180,10 +190,10 @@ private fun Hello() {
         },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Selamat datang", color = palette.muted, fontSize = 16.sp)
+        Text(tr("Selamat datang"), color = palette.muted, fontSize = 16.sp)
         Text("Pods Manager Pro", color = palette.text, fontSize = 29.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            "Baterai dan kendali TWS dalam satu tempat",
+            tr("Baterai dan kendali TWS dalam satu tempat"),
             color = palette.muted,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
@@ -205,7 +215,7 @@ private fun Explain(title: String, detail: String, picture: @Composable () -> Un
         },
     ) { picture() }
     Text(
-        title,
+        tr(title),
         color = palette.text,
         fontSize = 25.sp,
         fontWeight = FontWeight.SemiBold,
@@ -213,7 +223,7 @@ private fun Explain(title: String, detail: String, picture: @Composable () -> Un
         modifier = Modifier.padding(top = 34.dp),
     )
     Text(
-        detail,
+        tr(detail),
         color = palette.muted,
         fontSize = 15.sp,
         lineHeight = 22.sp,
@@ -270,7 +280,7 @@ private fun StepView(step: PermissionStep) {
             if (step.done) {
                 Icon(
                     painterResource(R.drawable.ic_check),
-                    "Aktif",
+                    tr("Aktif"),
                     Modifier.size(36.dp).clip(CircleShape).background(palette.accent).padding(7.dp),
                     palette.background,
                 )
@@ -278,11 +288,13 @@ private fun StepView(step: PermissionStep) {
         }
     }
     Text(
-        when {
-            step.done -> "Sudah aktif"
-            step.needed -> "Wajib"
-            else -> "Boleh dilewati"
-        },
+        tr(
+            when {
+                step.done -> "Sudah aktif"
+                step.needed -> "Wajib"
+                else -> "Boleh dilewati"
+            },
+        ),
         color = if (step.done) palette.accent else palette.muted,
         fontSize = 13.sp,
         modifier = Modifier.padding(top = 14.dp),

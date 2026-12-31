@@ -44,6 +44,7 @@ import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.ButtonAction
 import io.github.rizkyycell.podsmanager.core.ButtonMap
 import io.github.rizkyycell.podsmanager.core.PodButton
+import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
@@ -57,7 +58,7 @@ fun ButtonsPage() {
     var choosing by remember { mutableStateOf<PodButton?>(null) }
     DisposableEffect(Unit) { onDispose { ButtonRemap.testing.value = false } }
     TestGroup()
-    Group("Ganti fungsi", R.drawable.ic_button) {
+    Group("Ubah fungsi tombol", R.drawable.ic_button) {
         SwitchRow("Aktifkan", "Bekerja saat musik sedang diputar", settings.buttonsOn) { value ->
             Prefs.update { it.copy(buttonsOn = value) }
             if (value) MediaHub.start(context)
@@ -107,13 +108,13 @@ private fun TestGroup() {
                     palette.text,
                 )
                 Text(
-                    last?.button?.label ?: "Ketuk TWS sekarang",
+                    tr(last?.button?.label ?: "Ketuk TWS sekarang"),
                     color = palette.text,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                Text(last?.let { "Diterima ${it.count} kali" } ?: "Coba 1x, 2x, lalu 3x", color = palette.muted, fontSize = 13.sp)
+                Text(last?.let { tr("Diterima {0} kali", it.count) } ?: tr("Coba 1x, 2x, lalu 3x"), color = palette.muted, fontSize = 13.sp)
             }
         }
         ActionRow(
@@ -133,8 +134,8 @@ private fun ActionDialog(button: PodButton, selected: ButtonAction, onClose: () 
     val palette = LocalPalette.current
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(button.label) },
-        confirmButton = { TextButton(onClick = onClose) { Text("Tutup") } },
+        title = { Text(tr(button.label)) },
+        confirmButton = { TextButton(onClick = onClose) { Text(tr("Tutup")) } },
         text = {
             LazyColumn(Modifier.heightIn(max = 420.dp)) {
                 items(ButtonAction.entries) { action ->
@@ -142,9 +143,9 @@ private fun ActionDialog(button: PodButton, selected: ButtonAction, onClose: () 
                         Modifier.fillMaxWidth().clickable { onPick(action) }.padding(vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(action.label, color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        Text(tr(action.label), color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
                         if (action == selected) {
-                            Icon(painterResource(R.drawable.ic_check), "Dipilih", Modifier.size(20.dp), palette.accent)
+                            Icon(painterResource(R.drawable.ic_check), tr("Dipilih"), Modifier.size(20.dp), palette.accent)
                         }
                     }
                 }

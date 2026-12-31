@@ -3,8 +3,8 @@ package io.github.rizkyycell.podsmanager.service
 import android.content.Context
 import android.media.AudioAttributes
 import android.speech.tts.TextToSpeech
+import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.PodsRepository
-import java.util.Locale
 
 class Announcer(private val context: Context) {
     private var engine: TextToSpeech? = null
@@ -32,9 +32,9 @@ class Announcer(private val context: Context) {
 
     private fun prepare() {
         val active = engine ?: return
-        val language = active.setLanguage(Locale("id", "ID"))
+        val language = active.setLanguage(Languages.locale)
         if (language == TextToSpeech.LANG_MISSING_DATA || language == TextToSpeech.LANG_NOT_SUPPORTED) {
-            PodsRepository.log("suara Bahasa Indonesia belum ada, memakai suara bawaan")
+            PodsRepository.log("suara ${Languages.code} belum ada, memakai suara bawaan")
         }
         active.setAudioAttributes(
             AudioAttributes.Builder()

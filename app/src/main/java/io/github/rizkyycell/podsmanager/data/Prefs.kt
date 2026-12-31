@@ -2,7 +2,9 @@ package io.github.rizkyycell.podsmanager.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.EqCurve
+import io.github.rizkyycell.podsmanager.core.LidMode
 import io.github.rizkyycell.podsmanager.core.NoiseKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,12 +80,18 @@ enum class NoticeStyle(val label: String) {
     PICTURE("Bergambar"),
 }
 
+enum class ConnectMusic(val label: String) {
+    OFF("Biarkan"),
+    BLOCK("Cegah"),
+    PLAY("Putar"),
+}
+
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val monitor: Boolean = true,
     val popup: Boolean = true,
     val popupSeconds: Int = 5,
-    val popupCooldown: Int = 30,
+    val popupCooldown: Int = 5,
     val popupStyle: PopupStyle = PopupStyle.CARD,
     val popupPosition: PopupPosition = PopupPosition.BOTTOM,
     val popupLandscape: Boolean = false,
@@ -154,15 +162,26 @@ data class Settings(
     val hideRecents: Boolean = false,
     val eqBands: List<Int> = EqCurve.music[1].gains,
     val stickers: Set<String> = emptySet(),
+    val language: String = "",
+    val saver: Boolean = true,
+    val lidMode: LidMode = LidMode.NORMAL,
+    val connectMusic: ConnectMusic = ConnectMusic.OFF,
+    val guardSeconds: Int = 5,
+    val connectQuiet: Boolean = false,
+    val kinds: String = "",
+    val autoUpdate: Boolean = false,
 )
 
 object Prefs {
+    private const val SCHEMA = 2
+    private const val OLD_COOLDOWN = 30
     private lateinit var store: SharedPreferences
     private val state = MutableStateFlow(Settings())
     val settings: StateFlow<Settings> = state.asStateFlow()
 
     fun init(context: Context) {
         store = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        migrate()
         val base = Settings()
         state.value = Settings(
             theme = choice("theme", base.theme),
@@ -244,7 +263,22 @@ object Prefs {
                 ?.let { EqCurve.migrate(it) }
                 ?: base.eqBands,
             stickers = store.getStringSet("stickers", null)?.toSet().orEmpty(),
+            language = store.getString("language", null) ?: base.language,
+            saver = store.getBoolean("saver", base.saver),
+            lidMode = choice("lidMode", base.lidMode),
+            connectMusic = choice("connectMusic", base.connectMusic),
+            guardSeconds = store.getInt("guardSeconds", base.guardSeconds),
+            connectQuiet = store.getBoolean("connectQuiet", base.connectQuiet),
+            kinds = store.getString("kinds", null) ?: base.kinds,
+            autoUpdate = store.getBoolean("autoUpdate", base.autoUpdate),
         )
+    }
+
+    private fun migrate() {
+        if (store.getInt("schema", 1) >= SCHEMA) return
+        val edit = store.edit().putInt("schema", SCHEMA)
+        if (store.getInt("popupCooldown", OLD_COOLDOWN) == OLD_COOLDOWN) edit.remove("popupCooldown")
+        edit.apply()
     }
 
     fun update(change: (Settings) -> Settings) {
@@ -252,6 +286,14 @@ object Prefs {
         state.value = next
         store.edit()
             .putBoolean("onboarded", next.onboarded)
+            .putString("language", next.language)
+            .putBoolean("saver", next.saver)
+            .putString("lidMode", next.lidMode.name)
+            .putString("connectMusic", next.connectMusic.name)
+            .putInt("guardSeconds", next.guardSeconds)
+            .putBoolean("connectQuiet", next.connectQuiet)
+            .putString("kinds", next.kinds)
+            .putBoolean("autoUpdate", next.autoUpdate)
             .putString("popupTheme", next.popupTheme)
             .putString("savedThemes", next.savedThemes)
             .putString("art", next.art.name)
@@ -353,12 +395,14 @@ object Snapshot {
                 updatedAt = updatedAt,
                 caseSeenAt = store.getLong("caseSeenAt", 0L).takeIf { it > 0L },
                 earSeen = store.getBoolean("earSeen", false),
+                kind = DeviceKind.entries.firstOrNull { it.name == store.getString("kind", null) } ?: DeviceKind.TWS,
             ),
         )
     }
 
     fun save(state: PodsState) {
         val updatedAt = state.updatedAt ?: return
+        if (state.kind == DeviceKind.WIRED) return
         store.edit()
             .putString("name", state.deviceName)
             .putString("address", state.deviceAddress)
@@ -369,6 +413,7 @@ object Snapshot {
             .putLong("updatedAt", updatedAt)
             .putLong("caseSeenAt", state.caseSeenAt ?: 0L)
             .putBoolean("earSeen", state.earSeen)
+            .putString("kind", state.kind.name)
             .apply()
     }
 

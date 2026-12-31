@@ -1,8 +1,10 @@
 package io.github.rizkyycell.podsmanager.data
 
+import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import io.github.rizkyycell.podsmanager.core.PodsReading
 import io.github.rizkyycell.podsmanager.core.mergeCase
+import io.github.rizkyycell.podsmanager.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,21 +27,29 @@ data class PodsState(
     val earSeen: Boolean = false,
     val rssi: Int? = null,
     val custom: String = "",
+    val kind: DeviceKind = DeviceKind.TWS,
 ) {
     val hasPods: Boolean get() = left.percent != null || right.percent != null
     val hasData: Boolean get() = hasPods || single != null
+    val wired: Boolean get() = kind == DeviceKind.WIRED
+    val ready: Boolean get() = hasData || wired
+    val solo: PodLevel? get() = when {
+        kind == DeviceKind.TWS && (hasPods || single == null) -> null
+        else -> PodLevel(single ?: left.percent ?: right.percent, left.charging || right.charging)
+    }
     val headline: Int? get() = listOfNotNull(left.percent, right.percent).minOrNull() ?: single
 
     fun caseAge(now: Long): Long? = caseSeenAt?.let { now - it }?.takeIf { it > CASE_FRESH }
 
-    val shownName: String? get() = deviceName?.let { custom.ifBlank { it } }
+    val shownName: String? get() = deviceName?.let { if (wired) tr(it) else custom.ifBlank { it } }
 
     fun summary(): String = when {
+        wired -> tr("Tidak punya baterai")
+        solo?.percent != null -> tr("Baterai {0}%", solo?.percent) + if (solo?.charging == true) " ⚡" else ""
         hasPods -> listOf("Kiri" to left, "Kanan" to right, "Case" to case)
             .filter { it.second.percent != null }
-            .joinToString(" · ") { (name, level) -> "$name ${level.percent}%" + if (level.charging) " ⚡" else "" }
-        single != null -> "Baterai $single%"
-        else -> "Belum ada data baterai"
+            .joinToString(" · ") { (name, level) -> "${tr(name)} ${level.percent}%" + if (level.charging) " ⚡" else "" }
+        else -> tr("Belum ada data baterai")
     }
 
     private companion object {
@@ -55,10 +65,14 @@ object PodsRepository {
     val log: StateFlow<List<String>> = lines.asStateFlow()
     val uiVisible = MutableStateFlow(false)
 
-    fun connected(address: String, name: String) = current.update {
-        if (it.deviceAddress == address) it.copy(connected = true, deviceName = name)
-        else PodsState(connected = true, deviceName = name, deviceAddress = address, custom = it.custom)
+    fun connected(address: String, name: String, kind: DeviceKind) = current.update {
+        if (it.deviceAddress == address) it.copy(connected = true, deviceName = name, kind = kind)
+        else PodsState(connected = true, deviceName = name, deviceAddress = address, custom = it.custom, kind = kind)
     }
+
+    fun kind(value: DeviceKind) = current.update { it.copy(kind = value) }
+
+    fun silent() = current.update { it.copy(rssi = null) }
 
     fun rename(name: String) = current.update { it.copy(custom = name) }
 
@@ -87,7 +101,7 @@ object PodsRepository {
     }
 
     fun restore(state: PodsState) {
-        current.value = state.copy(connected = false)
+        current.value = state.copy(connected = false, custom = current.value.custom)
     }
 
     fun single(percent: Int) = current.update {
