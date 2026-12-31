@@ -40,7 +40,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
@@ -76,7 +76,9 @@ object Replay {
 
 class Guide {
     var active by mutableStateOf<Spot?>(null)
-    val places = mutableStateMapOf<Spot, Rect>()
+    val places = HashMap<Spot, LayoutCoordinates>()
+
+    fun area(spot: Spot): Rect? = places[spot]?.takeIf { it.isAttached }?.boundsInRoot()?.takeIf { it.width > 0f && it.height > 0f }
 }
 
 enum class Spot { BATTERY, MENU, POPUP, WIDGET, HELP }
@@ -94,11 +96,11 @@ fun Modifier.spot(key: Spot): Modifier = composed {
             if (guide.active != key) return@LaunchedEffect
             repeat(2) {
                 delay(420)
-                val size = guide.places[key]?.size
+                val size = guide.area(key)?.size
                 if (size != null) requester.bringIntoView(Rect(0f, -size.height * 0.2f, size.width, size.height + 420f)) else requester.bringIntoView()
             }
         }
-        Modifier.bringIntoViewRequester(requester).onGloballyPositioned { guide.places[key] = it.boundsInRoot() }
+        Modifier.bringIntoViewRequester(requester).onGloballyPositioned { guide.places[key] = it }
     }
 }
 
@@ -124,14 +126,20 @@ fun Tutorial(guide: Guide, navigator: Navigator, onDone: () -> Unit) {
         navigator.show(Tab.HOME)
         onDone()
     }
+    var found by remember { mutableStateOf<Rect?>(null) }
     LaunchedEffect(index) {
         guide.active = null
+        found = null
         if (lesson.page != null) navigator.open(lesson.page) else navigator.show(lesson.tab)
         delay(200)
         guide.active = lesson.spot
+        while (true) {
+            found = guide.area(lesson.spot)
+            delay(60)
+        }
     }
     key(guide.active) { BackHandler { if (index > 0) index-- else finish() } }
-    val found = guide.places[lesson.spot]?.takeIf { guide.active == lesson.spot && it.width > 0f && it.height > 0f }
+    val seen = found
     BoxWithConstraints(
         Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
@@ -140,15 +148,15 @@ fun Tutorial(guide: Guide, navigator: Navigator, onDone: () -> Unit) {
         val wide = constraints.maxWidth.toFloat()
         val tall = constraints.maxHeight.toFloat()
         val empty = Rect(wide / 2, tall / 2, wide / 2, tall / 2)
-        val hole by animateRectAsState(found?.inflate(14f) ?: empty, spring(dampingRatio = 0.9f, stiffness = 260f), label = "sorot")
+        val hole by animateRectAsState(seen?.inflate(14f) ?: empty, spring(dampingRatio = 0.9f, stiffness = 260f), label = "sorot")
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             drawRect(Color(0xB8000000))
             if (hole.width > 4f) {
                 drawRoundRect(Color.Black, hole.topLeft, hole.size, CornerRadius(26.dp.toPx()), blendMode = BlendMode.Clear)
             }
         }
-        if (found != null) Hand(lesson.gesture, hole)
-        val below = (found ?: empty).center.y < tall / 2
+        if (seen != null) Hand(lesson.gesture, hole)
+        val below = (seen ?: empty).center.y < tall / 2
         val shape = RoundedCornerShape(26.dp)
         Column(
             Modifier

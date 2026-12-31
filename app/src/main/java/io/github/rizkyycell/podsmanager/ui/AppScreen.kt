@@ -63,7 +63,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -244,7 +243,7 @@ private fun NavigationBar(layer: GraphicsLayer, place: Float, target: Int, modif
             .height(66.dp)
             .onGloballyPositioned {
                 origin = it.positionInRoot()
-                guide?.places?.set(Spot.MENU, it.boundsInRoot())
+                guide?.places?.set(Spot.MENU, it)
             }
             .clip(CircleShape)
             .border(1.dp, palette.line, CircleShape),
