@@ -63,9 +63,9 @@ private fun Lens(shader: RuntimeShader, layer: GraphicsLayer, shapes: () -> Shap
                 shader.setFloatUniform("unit", density)
                 shader.color("tone", palette.bar)
                 shader.color("ink", palette.solid)
-                shader.setFloatUniform("cover", if (palette.dark) 0.48f else 0.42f)
+                shader.setFloatUniform("cover", if (palette.dark) 0.56f else 0.5f)
                 shader.setFloatUniform("shine", if (palette.dark) 0.5f else 0.4f)
-                shader.setFloatUniform("shade", if (palette.dark) 0.36f else 0.2f)
+                shader.setFloatUniform("shade", if (palette.dark) 0.36f else 0.13f)
                 val soft = BLUR.dp.toPx()
                 renderEffect = RenderEffect.createChainEffect(
                     RenderEffect.createRuntimeShaderEffect(shader, "page"),
@@ -181,9 +181,13 @@ half4 main(float2 p) {
 
     float2 x = float2(1.0, 0.0);
     float2 y = float2(0.0, 1.0);
-    float2 normal = facing(float2(form(p + x) - form(p - x), form(p + y) - form(p - y)));
     float depth = clamp(1.0 + edge / (18.0 * unit), 0.0, 1.0);
-    float2 push = -normal * 30.0 * unit * curve(depth);
+    float2 normal = float2(0.0);
+    float2 push = float2(0.0);
+    if (depth > 0.0) {
+        normal = facing(float2(form(p + x) - form(p - x), form(p + y) - form(p - y)));
+        push = -normal * 30.0 * unit * curve(depth);
+    }
 
     float inner = pill(p, bead);
     float held = show * clamp(0.5 - inner, 0.0, 1.0);

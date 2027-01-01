@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -196,7 +197,7 @@ private fun Item(tab: Tab, active: Boolean, enabled: Boolean, modifier: Modifier
     val palette = LocalPalette.current
     val density = LocalDensity.current
     val labelSize = with(density) { 11.dp.toSp() }
-    val tint by animateColorAsState(if (active) palette.text else palette.muted, label = "warna")
+    val tint by animateColorAsState(if (active) palette.text else lerp(palette.muted, palette.text, 0.4f), label = "warna")
     val scale by animateFloatAsState(if (active) 1.14f else 1f, spring(dampingRatio = 0.45f), label = "ikon")
     var text by remember { mutableIntStateOf(0) }
     Column(
