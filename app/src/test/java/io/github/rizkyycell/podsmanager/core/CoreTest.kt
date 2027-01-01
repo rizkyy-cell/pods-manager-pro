@@ -776,9 +776,10 @@ class CoreTest {
     @Test
     fun killCheckIgnoresUpdatesAndOldEndings() {
         val update = 1_000_000L
-        assertEquals(false, KillCheck.killed(listOf(Ending(update - 50, true)), 0, update, false))
-        assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, false)), 0, update, false))
-        assertEquals(true, KillCheck.killed(listOf(Ending(update + 60_000, true)), 0, update, false))
+        assertEquals(false, KillCheck.killed(listOf(Ending(update - 50, true)), 1, update, false))
+        assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, false)), 1, update, false))
+        assertEquals(true, KillCheck.killed(listOf(Ending(update + 60_000, true)), 1, update, false))
+        assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, true)), 0, update, false))
         assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, true)), update + 60_000, update, false))
         assertEquals(true, KillCheck.killed(emptyList(), 0, update, true))
     }
