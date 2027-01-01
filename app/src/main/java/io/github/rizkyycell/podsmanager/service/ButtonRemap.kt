@@ -8,18 +8,21 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.core.content.IntentCompat
 import io.github.rizkyycell.podsmanager.core.ButtonAction
 import io.github.rizkyycell.podsmanager.core.ButtonMap
 import io.github.rizkyycell.podsmanager.core.PodButton
+import io.github.rizkyycell.podsmanager.core.Touch
+import io.github.rizkyycell.podsmanager.core.TouchLog
 import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-
-data class ButtonPress(val button: PodButton, val count: Int)
+import kotlinx.coroutines.flow.update
 
 class ButtonRemap(private val context: Context, private val onAction: (ButtonAction) -> Unit) {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -79,8 +82,10 @@ class ButtonRemap(private val context: Context, private val onAction: (ButtonAct
     private fun press(button: PodButton) {
         session?.setPlaybackState(playing())
         PodsRepository.log("tombol TWS: ${button.label}")
-        last.value = ButtonPress(button, (last.value?.count ?: 0) + 1)
-        if (testing.value) return
+        if (testing.value) {
+            touches.update { TouchLog.press(it, button, SystemClock.elapsedRealtime()) }
+            return
+        }
         when (val action = ButtonMap.resolve(button, ButtonMap.decode(Prefs.settings.value.buttonMap))) {
             ButtonAction.TOGGLE -> MediaHub.toggle(audio)
             ButtonAction.NEXT -> MediaHub.next(audio)
@@ -133,6 +138,36 @@ class ButtonRemap(private val context: Context, private val onAction: (ButtonAct
     companion object {
         private const val RATE = 44_100
         val testing = MutableStateFlow(false)
-        val last = MutableStateFlow<ButtonPress?>(null)
+        val touches = MutableStateFlow<List<Touch>>(emptyList())
+
+        @Volatile
+        private var phoneKey = 0L
+
+        fun onPhoneKey() {
+            phoneKey = SystemClock.elapsedRealtime()
+        }
+
+        suspend fun watchVolume(context: Context) {
+            val audio = context.getSystemService(AudioManager::class.java)
+            val top = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            var before = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            while (true) {
+                delay(60)
+                val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+                if (now == before) continue
+                val time = SystemClock.elapsedRealtime()
+                if (time - phoneKey > 800) {
+                    touches.update { TouchLog.volume(it, before * 100 / top, now * 100 / top, time) }
+                    PodsRepository.log("geser TWS: volume $before ke $now")
+                }
+                before = now
+            }
+        }
+
+        fun volumeEdge(context: Context): Boolean {
+            val audio = context.getSystemService(AudioManager::class.java)
+            val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            return now == 0 || now == audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        }
     }
 }

@@ -7,6 +7,7 @@ import android.media.audiofx.PresetReverb
 import android.media.audiofx.Virtualizer
 import android.os.Build
 import androidx.annotation.RequiresApi
+import io.github.rizkyycell.podsmanager.core.Balance
 import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Reverb
@@ -66,7 +67,7 @@ class SoundEffects {
             return
         }
         val gains = EqCurve.withTreble(settings.eqBands, settings.treble)
-        val wide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !dynamicsFailed && tenBands(gains, settings.loudness)
+        val wide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !dynamicsFailed && tenBands(gains, settings.loudness, settings.balance)
         val works = wide || fiveBands(gains)
         if (!works) {
             release()
@@ -78,13 +79,15 @@ class SoundEffects {
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
-    private fun tenBands(gains: List<Int>, loudness: Int): Boolean {
+    private fun tenBands(gains: List<Int>, loudness: Int, balance: Int): Boolean {
         val result = runCatching {
             val active = dynamics ?: createDynamics().also { dynamics = it }
             gains.forEachIndexed { index, gain ->
                 active.setPreEqBandAllChannelsTo(index, DynamicsProcessing.EqBand(true, edge(index), gain.toFloat()))
             }
-            active.setInputGainAllChannelsTo(loudness / 100f * MAX_LOUDNESS)
+            val level = loudness / 100f * MAX_LOUDNESS
+            active.setInputGainbyChannel(0, level + Balance.left(balance))
+            active.setInputGainbyChannel(1, level + Balance.right(balance))
             active.enabled = true
             check(active.hasControl()) { "dipakai aplikasi lain" }
         }

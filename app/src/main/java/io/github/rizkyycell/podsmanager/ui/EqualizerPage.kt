@@ -110,6 +110,16 @@ fun EqualizerPage() {
             Knob("Keras", settings.loudness) { value -> Prefs.update { it.copy(loudness = value) } }
         }
         Note("Geser kenop ke atas atau bawah.")
+        Physical {
+            SliderRow(
+                "Keseimbangan kiri dan kanan",
+                settings.balance,
+                -100..100,
+                5,
+                { if (it == 0) "Seimbang" else if (it < 0) tr("Kiri +{0}%", -it) else tr("Kanan +{0}%", it) },
+            ) { value -> Prefs.update { it.copy(balance = value, equalizer = it.equalizer || value != 0) } }
+        }
+        if (settings.balance != 0 && effect == EffectState.SIMPLE) Note("Keseimbangan tidak didukung HP ini.")
     }
     Group("Reverb", R.drawable.ic_moon) {
         val rooms by SoundEffects.reverbs.collectAsStateWithLifecycle()

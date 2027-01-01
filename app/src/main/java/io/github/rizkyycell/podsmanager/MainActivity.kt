@@ -1,7 +1,9 @@
 package io.github.rizkyycell.podsmanager
 
 import android.app.ActivityManager
+import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.data.MediaHub
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
+import io.github.rizkyycell.podsmanager.service.ButtonRemap
 import io.github.rizkyycell.podsmanager.service.PodsService
 import io.github.rizkyycell.podsmanager.ui.AppScreen
 import io.github.rizkyycell.podsmanager.ui.AppTheme
@@ -46,6 +49,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val volume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        val outside = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && event.device?.isExternal == true
+        if (volume && !outside) ButtonRemap.onPhoneKey()
+        return super.dispatchKeyEvent(event)
     }
 
     private fun hideRecents(hidden: Boolean) {

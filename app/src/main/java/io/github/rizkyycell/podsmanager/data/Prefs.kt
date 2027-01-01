@@ -132,6 +132,7 @@ data class Settings(
     val loudAlert: Boolean = false,
     val bassBoost: Int = 0,
     val surround: Int = 0,
+    val balance: Int = 0,
     val accent: Accent = Accent.MINT,
     val customName: String = "",
     val announceApps: Boolean = false,
@@ -238,6 +239,7 @@ object Prefs {
             loudAlert = store.getBoolean("loudAlert", base.loudAlert),
             bassBoost = store.getInt("bassBoost", base.bassBoost),
             surround = store.getInt("surround", base.surround),
+            balance = store.getInt("balance", base.balance),
             accent = choice("accent", base.accent),
             customName = store.getString("customName", null).orEmpty(),
             announceApps = store.getBoolean("announceApps", base.announceApps),
@@ -436,6 +438,7 @@ object Prefs {
             .putBoolean("loudAlert", next.loudAlert)
             .putInt("bassBoost", next.bassBoost)
             .putInt("surround", next.surround)
+            .putInt("balance", next.balance)
             .putString("accent", next.accent.name)
             .putString("customName", next.customName)
             .putBoolean("announceApps", next.announceApps)

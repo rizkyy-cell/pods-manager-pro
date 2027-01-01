@@ -246,6 +246,45 @@ fun WidgetEditor(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         WidgetPreview(size, look, Modifier.widthIn(max = if (size.width < 200) 190.dp else 340.dp))
     }
+    Group("Latar widget", R.drawable.ic_image) {
+        ActionRow(
+            "Gambar latar sendiri",
+            if (look.photo != null) "Sedang dipakai" else "Ambil dari galeri",
+            if (look.photo != null) "Ganti" else "Pilih",
+            onClick = pick,
+        )
+        val kind = when {
+            look.album -> 3
+            look.photo != null -> 2
+            look.colored -> 1
+            else -> 0
+        }
+        Choice("Jenis", listOf(0 to "Bawaan", 1 to "Warna", 2 to "Gambar", 3 to "Album lagu"), kind) { value ->
+            when (value) {
+                0 -> look = look.copy(colored = false, photo = null, album = false)
+                1 -> look = look.copy(colored = true, photo = null, album = false)
+                3 -> look = look.copy(colored = false, photo = null, album = true)
+                else -> pick()
+            }
+        }
+        if (kind == 0) {
+            Choice("Tema", ThemeMode.entries.map { it to it.label }, look.theme) { look = look.copy(theme = it) }
+        }
+        if (kind == 2) {
+            ActionRow("Atur posisi gambar", "Geser, perbesar, dan pilih cara tampil", "Atur") { placing = true }
+        }
+        if (kind == 3) {
+            NotificationAccessRow("Untuk mengambil sampul lagu")
+            Note("Latar mengikuti sampul lagu yang diputar. Tanpa musik, latarnya hitam.")
+        }
+        if (kind == 1) {
+            Swatches("Warna awal", popupColors, look.start) { look = look.copy(start = it) }
+            Swatches("Warna akhir", popupColors, look.end) { look = look.copy(end = it) }
+        }
+        SliderRow("Kepekatan latar", look.opacity, 0..100, 5, { if (it == 0) "Transparan" else "$it%" }) {
+            look = look.copy(opacity = it)
+        }
+    }
     Section("Tema siap pakai", R.drawable.ic_theme) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             WidgetThemes.all.forEach { theme ->
@@ -265,7 +304,7 @@ fun WidgetEditor(
             if (look.style != WidgetStyle.MINIMAL) {
                 SwitchRow("Gambar TWS", "Kalau mati, memakai huruf", look.picture) { look = look.copy(picture = it) }
                 if (look.picture) {
-                    SwitchRow("Pakai gambar sendiri", "Ganti gambar earbud dan case", look.own) { look = look.copy(own = it) }
+                    SwitchRow("Ganti gambar earbud dan case", "Bukan gambar latar", look.own) { look = look.copy(own = it) }
                     if (look.own) OwnPictures()
                 }
                 SwitchRow("Baterai HP", "Tampilkan juga baterai HP ini", look.phone) { look = look.copy(phone = it) }
@@ -278,40 +317,6 @@ fun WidgetEditor(
             SwitchRow("Tampilkan persen", null, look.percent) { look = look.copy(percent = it) }
         } else {
             NotificationAccessRow("Untuk membaca judul lagu")
-        }
-    }
-    Group("Latar", R.drawable.ic_theme) {
-        val kind = when {
-            look.album -> 3
-            look.photo != null -> 2
-            look.colored -> 1
-            else -> 0
-        }
-        Choice("Jenis", listOf(0 to "Bawaan", 1 to "Warna", 2 to "Foto", 3 to "Album lagu"), kind) { value ->
-            when (value) {
-                0 -> look = look.copy(colored = false, photo = null, album = false)
-                1 -> look = look.copy(colored = true, photo = null, album = false)
-                3 -> look = look.copy(colored = false, photo = null, album = true)
-                else -> pick()
-            }
-        }
-        if (kind == 0) {
-            Choice("Tema", ThemeMode.entries.map { it to it.label }, look.theme) { look = look.copy(theme = it) }
-        }
-        if (kind == 2) {
-            ActionRow("Atur posisi gambar", "Geser, perbesar, dan pilih cara tampil", "Atur") { placing = true }
-            ActionRow("Ganti foto", null, "Pilih", onClick = pick)
-        }
-        if (kind == 3) {
-            NotificationAccessRow("Untuk mengambil sampul lagu")
-            Note("Latar mengikuti sampul lagu yang diputar. Tanpa musik, latarnya hitam.")
-        }
-        if (kind == 1) {
-            Swatches("Warna awal", popupColors, look.start) { look = look.copy(start = it) }
-            Swatches("Warna akhir", popupColors, look.end) { look = look.copy(end = it) }
-        }
-        SliderRow("Kepekatan latar", look.opacity, 0..100, 5, { if (it == 0) "Transparan" else "$it%" }) {
-            look = look.copy(opacity = it)
         }
     }
     Group("Warna dan bentuk", R.drawable.ic_edit) {

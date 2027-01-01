@@ -14,6 +14,8 @@ object EqCurve {
 
     val music = listOf(
         effect("Datar", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        effect("Jernih", -2, -2, -2, -2, 0, 2, 4, 4, 3, 2),
+        effect("Suara tajam", 0, 0, -1, -1, 0, 1, 3, 5, 6, 6),
         effect("Bass", 7, 6, 5, 2, 0, 0, 0, 0, 1, 1),
         effect("Bass dalam", 9, 7, 3, 0, -1, -1, 0, 0, 0, 0),
         effect("Bass ritmis", 4, 6, 6, 3, -1, -1, 1, 2, 2, 1),

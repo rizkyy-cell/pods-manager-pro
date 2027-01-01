@@ -196,6 +196,7 @@ fun EarTestPage() {
     val palette = LocalPalette.current
     val settings by Prefs.settings.collectAsStateWithLifecycle()
     val side by EarTest.side.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { EarTest.stop() }
     DisposableEffect(Unit) { onDispose { EarTest.stop() } }
     fun play(vararg sides: FindSide) {
         if (!EarTest.play(context, *sides)) Toast.makeText(context, tr("Sambungkan TWS atau headset dulu"), Toast.LENGTH_SHORT).show()
@@ -242,6 +243,8 @@ fun EarTestPage() {
     }
     Note("Suara harus terdengar hanya di sisi yang disebut. Kalau satu sisi mati, bersihkan lubangnya, masukkan ke case, lalu sambungkan ulang.")
     Note("Kalau terbalik, itu urutan sisi dari TWS atau posisi pemakaian. Kalau pelan sebelah, cek keseimbangan audio di pengaturan aksesibilitas HP.")
+    HealthGroup()
+    MicGroup()
 }
 
 private val questions: List<Pair<String, String>>

@@ -573,4 +573,89 @@ class CoreTest {
             .map { (value, at) -> Sample(at * minute, value, null, null) }
         assertEquals(240, HistoryMath.minutesLeft(recharged, 80, HistorySide.LEFT))
     }
+
+    private fun energy(samples: List<Short>) = samples.sumOf { it.toDouble() * it } / samples.size
+
+    private fun filtered(input: ShortArray, channels: Int, mode: FocusMode, strength: Int = 100): ShortArray {
+        val filter = VoiceFilter(44_100, channels)
+        val result = ShortArray(input.size)
+        val block = ShortArray(VoiceFilter.HOP * channels)
+        for (start in 0..input.size - block.size step block.size) {
+            System.arraycopy(input, start, block, 0, block.size)
+            filter.process(block, mode, strength)
+            System.arraycopy(block, 0, result, start, block.size)
+        }
+        return result
+    }
+
+    @Test
+    fun filterKeepsSoundWhenOff() {
+        val random = java.util.Random(4)
+        val input = ShortArray(44_032 * 2) { (random.nextGaussian() * 2_000).toInt().toShort() }
+        val output = filtered(input, 2, FocusMode.VOICE, 0)
+        val delay = VoiceFilter.HOP * 2
+        for (index in delay * 2 until output.size) {
+            assertTrue(kotlin.math.abs(output[index] - input[index - delay]) <= 2)
+        }
+    }
+
+    @Test
+    fun filterSeparatesSpeechFromNoise() {
+        val random = java.util.Random(7)
+        val rate = 44_100
+        val noise = ShortArray(rate * 6) { (random.nextGaussian() * 400).toInt().toShort() }
+        val input = ShortArray(noise.size) { index ->
+            val time = index.toDouble() / rate
+            val talk = time > 3 && (time * 3 % 1.0) < 0.6
+            val tone = if (talk) listOf(200, 400, 800, 1_600).sumOf { kotlin.math.sin(2 * Math.PI * it * time) } * 1_500 else 0.0
+            (noise[index] + tone).toInt().toShort()
+        }
+        fun part(source: ShortArray, from: Double, to: Double) = energy(source.slice((from * rate).toInt() until (to * rate).toInt()))
+        val voice = filtered(input, 1, FocusMode.VOICE)
+        val around = filtered(input, 1, FocusMode.AROUND)
+        assertTrue(part(voice, 1.5, 2.9) < part(input, 1.5, 2.9) * 0.1)
+        assertTrue(part(voice, 3.0, 6.0) > part(input, 3.0, 6.0) * 0.6)
+        assertTrue(part(around, 1.5, 2.9) > part(input, 1.5, 2.9) * 0.5)
+        assertTrue(part(around, 3.0, 6.0) < part(input, 3.0, 6.0) * 0.35)
+    }
+
+    @Test
+    fun stereoIsDetectedAndMade() {
+        val random = java.util.Random(2)
+        val same = ShortArray(44_100 * 2)
+        for (index in 0 until 44_100) {
+            val value = (random.nextGaussian() * 900).toInt().toShort()
+            same[index * 2] = value
+            same[index * 2 + 1] = value
+        }
+        assertEquals(false, StereoCheck().add(same))
+        assertNull(StereoCheck().add(ShortArray(88_200)))
+        Widener(44_100).process(same)
+        assertEquals(true, StereoCheck().add(same))
+    }
+
+    @Test
+    fun balanceLowersOnlyOneSide() {
+        assertEquals(0f, Balance.left(0), 0f)
+        assertEquals(0f, Balance.left(-40), 0f)
+        assertEquals(-60f, Balance.right(-100), 0f)
+        assertEquals(-6f, Balance.left(50), 0.1f)
+    }
+
+    @Test
+    fun touchLogMergesVolumeSteps() {
+        var log = TouchLog.volume(emptyList(), 50, 56, 1_000)
+        log = TouchLog.volume(log, 56, 63, 1_400)
+        assertEquals(1, log.size)
+        assertEquals(50, log.first().from)
+        assertEquals(63, log.first().to)
+        log = TouchLog.volume(log, 63, 56, 1_600)
+        log = TouchLog.press(log, PodButton.TOGGLE, 1_700)
+        log = TouchLog.press(log, PodButton.TOGGLE, 1_800)
+        assertEquals(4, log.size)
+        assertEquals(4, log.first().id)
+        assertEquals(Gesture.TWO, TouchLog.following(setOf(Gesture.ONE), Gesture.ONE))
+        assertEquals(Gesture.ONE, TouchLog.following(setOf(Gesture.DOWN), Gesture.DOWN))
+        assertNull(TouchLog.following(Gesture.entries.toSet(), Gesture.DOWN))
+    }
 }

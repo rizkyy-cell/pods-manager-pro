@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.FocusMode
 import io.github.rizkyycell.podsmanager.core.NoiseGroup
 import io.github.rizkyycell.podsmanager.core.NoiseKind
 import io.github.rizkyycell.podsmanager.core.tr
@@ -103,7 +104,11 @@ fun AmbientPage() {
 fun ListenPage() {
     val context = LocalContext.current
     val active by LiveListen.active.collectAsStateWithLifecycle()
+    val real by LiveListen.real.collectAsStateWithLifecycle()
     var gain by remember { mutableIntStateOf(LiveListen.gain) }
+    var stereo by remember { mutableStateOf(LiveListen.stereo) }
+    var focus by remember { mutableStateOf(LiveListen.focus) }
+    var strength by remember { mutableIntStateOf(LiveListen.strength) }
     val start = {
         if (!LiveListen.start(context.applicationContext)) {
             Toast.makeText(context, tr("TWS harus tersambung ke HP"), Toast.LENGTH_SHORT).show()
@@ -130,6 +135,40 @@ fun ListenPage() {
         Choice("Penguatan", listOf(1 to "1x", 2 to "2x", 4 to "4x"), gain) { value ->
             gain = value
             LiveListen.gain = value
+        }
+        Choice("Suara", listOf(false to "Mono", true to "Stereo"), stereo) { value ->
+            stereo = value
+            LiveListen.stereo = value
+            if (active) start()
+        }
+        if (stereo) {
+            Note(
+                when {
+                    !active -> "Pegang HP mendatar supaya kiri dan kanan lebih terasa."
+                    real == null -> "Mengecek mikrofon HP"
+                    real == true -> "Stereo asli dari dua mikrofon HP."
+                    else -> "HP ini hanya memberi satu suara, jadi stereo dibuat oleh aplikasi."
+                },
+            )
+        }
+    }
+    Group("Fokus suara", R.drawable.ic_target) {
+        Choice("Fokus", FocusMode.entries.map { it to it.label }, focus) { value ->
+            focus = value
+            LiveListen.focus = value
+        }
+        if (focus != FocusMode.NORMAL) {
+            SliderRow("Kekuatan filter", strength, 10..100, 10, { "$it%" }) { value ->
+                strength = value
+                LiveListen.strength = value
+            }
+            Note(
+                if (focus == FocusMode.VOICE) {
+                    "Mengurangi kipas, AC, dan deru jalan. Tidak bisa memilih satu orang saja."
+                } else {
+                    "Meredam suara orang. Bunyi lain yang mirip bisa ikut berkurang."
+                },
+            )
         }
     }
     Note("Taruh HP di dekat sumber suara. Berhenti sendiri saat kamu keluar dari halaman ini.")

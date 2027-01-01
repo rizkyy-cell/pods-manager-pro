@@ -1,11 +1,18 @@
 package io.github.rizkyycell.podsmanager.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -195,6 +202,22 @@ fun SwitchRow(
         Switch(
             checked = checked,
             onCheckedChange = null,
+            thumbContent = {
+                AnimatedContent(
+                    checked,
+                    transitionSpec = {
+                        (fadeIn(tween(160)) + scaleIn(tween(200), 0.3f)) togetherWith (fadeOut(tween(120)) + scaleOut(tween(160), 0.3f))
+                    },
+                    label = "tanda",
+                ) { on ->
+                    Icon(
+                        painterResource(if (on) R.drawable.ic_check else R.drawable.ic_minus),
+                        null,
+                        Modifier.size(15.dp),
+                        if (on) palette.solid else palette.background,
+                    )
+                }
+            },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = palette.onSolid,
                 checkedTrackColor = palette.solid,
