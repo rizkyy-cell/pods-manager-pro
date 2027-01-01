@@ -180,6 +180,10 @@ fun DevicesPage() {
                 )
             }
             PodsRepository.rename(name)
+            if (address != null && !state.wired) {
+                val chosen = Devices.chosen(Prefs.settings.value.kinds, address)
+                PodsRepository.kind(chosen ?: value.kind ?: Devices.detect(state.deviceName.orEmpty(), null, state.model))
+            }
             BatteryWidget.refresh(context)
         }
         Note("Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.")
