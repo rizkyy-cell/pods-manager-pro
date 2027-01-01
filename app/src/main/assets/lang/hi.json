@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "अगर फ़ोन ऐप को ज़बरदस्ती बंद करे, तो उसे खोलने पर ही वह चलेगा।",
  "Supaya tidak mati saat aplikasi ditutup": "ताकि ऐप बंद करने पर भी चलता रहे",
  "Model dan gambar": "मॉडल और तस्वीर",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "होम, पॉपअप और विजेट में नाम और तस्वीर बदलता है। फ़ोन का ब्लूटूथ नाम नहीं बदलता।"
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "होम, पॉपअप और विजेट में नाम और तस्वीर बदलता है। फ़ोन का ब्लूटूथ नाम नहीं बदलता।",
+ "Cari fitur dan setelan": "फ़ीचर और सेटिंग खोजें",
+ "Pencarian": "खोज",
+ "Tampilkan menu": "मेन्यू दिखाएँ",
+ "Efek kaca pada navigasi": "नेविगेशन पर ग्लास इफ़ेक्ट",
+ "Matikan kalau HP terasa berat": "फ़ोन धीमा लगे तो बंद करें",
+ "Tidak ada hasil untuk {0}": "{0} के लिए कोई नतीजा नहीं",
+ "Coba kata lain, misalnya bass atau popup": "दूसरा शब्द आज़माएँ, जैसे bass या popup",
+ "Semua halaman": "सभी पेज",
+ "Halaman": "पेज"
 }

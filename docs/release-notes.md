@@ -1,12 +1,13 @@
-Suara 3D, 8D, dan 16D, kontrol volume baru, dan pemantauan yang lebih tahan dimatikan HP.
+Navigasi baru bergaya liquid glass dan pencarian untuk semua fitur.
 
 **Baru**
-- Suara 3D, 8D, dan 16D dengan kecepatan, lebar, dan gema yang bisa diatur
-- Pelankan lagi: volume di bawah tingkat terendah HP
-- Batas volume untuk melindungi telinga
-- Bass tetap terasa saat volume kecil
-- Pilihan model: AirPods, AirPods Pro, dan AirPods Max, lengkap dengan gambarnya
+- Navigasi kaca: isi halaman terlihat membias di balik menu bawah
+- Gelembung penanda tab bisa digeser dengan jari
+- Menu mengecil saat layar digeser ke atas, lalu kembali saat digeser ke bawah
+- Tombol cari untuk menemukan semua fitur dan setelan, lalu langsung menuju tempatnya
+- Efek kaca bisa dimatikan di Setelan → Tampilan aplikasi
 
-**Diperbaiki**
-- Pemantauan mencoba hidup lagi setelah digeser dari aplikasi terbaru atau saat TWS tersambung
-- Halaman Tetap berjalan untuk HP yang suka mematikan aplikasi
+**Catatan**
+- Android 13 ke atas: efek kaca penuh
+- Android 12: kaca buram tanpa pembiasan
+- Android 8 sampai 11: menu transparan biasa

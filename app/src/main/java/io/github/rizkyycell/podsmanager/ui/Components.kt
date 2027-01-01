@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -113,7 +114,7 @@ fun Group(title: String?, @DrawableRes icon: Int? = null, content: @Composable (
     Column(Modifier.fillMaxWidth().appear()) {
         if (title != null) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp),
+                Modifier.fillMaxWidth().sought(title).padding(start = 4.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -169,7 +170,7 @@ private fun DividedColumn(modifier: Modifier, content: @Composable () -> Unit) {
 @Composable
 private fun Labels(title: String, detail: String?, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
-    Column(modifier) {
+    Column(modifier.sought(title)) {
         Text(tr(title), color = palette.text, fontSize = 16.sp)
         if (detail != null) Text(tr(detail), color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
     }
@@ -379,6 +380,7 @@ fun ExpandRow(title: String, detail: String?, open: Boolean, @DrawableRes icon: 
 @Composable
 fun Advanced(content: @Composable () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Seek.deep) { if (Seek.deep) open = true }
     Group(null) {
         ExpandRow("Lanjutan", "Pengaturan yang jarang dipakai", open, R.drawable.ic_settings) { open = !open }
         if (open) content()
@@ -438,7 +440,7 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
     val labelSize = with(LocalDensity.current) {
         ((if (options.size > 4) 13.dp else 14.dp) * fontScale.coerceAtMost(1f)).toSp()
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().sought(title).padding(vertical = 10.dp)) {
         Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         BoxWithConstraints(
             Modifier.fillMaxWidth().clip(CircleShape).background(palette.glass).padding(4.dp),
@@ -473,7 +475,7 @@ fun <T> Choice(title: String, options: List<Pair<T, String>>, selected: T, onSel
 @Composable
 fun <T> Chips(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val palette = LocalPalette.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().sought(title).padding(vertical = 10.dp)) {
         Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         FlowRow(
             Modifier.selectableGroup(),
@@ -509,7 +511,7 @@ fun SliderRow(
 ) {
     val palette = LocalPalette.current
     var draft by remember(value) { mutableIntStateOf(value) }
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().sought(title).padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
             Text(tr(label(draft)), color = palette.muted, fontSize = 14.sp)
@@ -535,7 +537,7 @@ fun Swatches(title: String, colors: List<Pair<Int, String>>, selected: Int, onSe
     val palette = LocalPalette.current
     var picking by remember { mutableStateOf(false) }
     val custom = colors.none { it.first == selected }
-    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().sought(title).padding(vertical = 10.dp)) {
         Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.padding(bottom = 10.dp))
         FlowRow(
             Modifier.selectableGroup(),

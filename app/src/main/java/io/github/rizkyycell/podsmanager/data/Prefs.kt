@@ -211,6 +211,7 @@ data class Settings(
     val soundBackup: String = "",
     val musicProfile: String = "",
     val intro: Boolean = true,
+    val glass: Boolean = true,
     val spatial: Spatial = Spatial.OFF,
     val orbit3: String = "",
     val orbit8: String = "",
@@ -373,6 +374,7 @@ object Prefs {
             soundBackup = store.getString("soundBackup", null) ?: base.soundBackup,
             musicProfile = store.getString("musicProfile", null) ?: base.musicProfile,
             intro = store.getBoolean("intro", base.intro),
+            glass = store.getBoolean("glass", base.glass),
             spatial = choice("spatial", base.spatial),
             orbit3 = store.getString("orbit3", null) ?: base.orbit3,
             orbit8 = store.getString("orbit8", null) ?: base.orbit8,
@@ -458,6 +460,7 @@ object Prefs {
             .putString("soundBackup", next.soundBackup)
             .putString("musicProfile", next.musicProfile)
             .putBoolean("intro", next.intro)
+            .putBoolean("glass", next.glass)
             .putString("spatial", next.spatial.name)
             .putString("orbit3", next.orbit3)
             .putString("orbit8", next.orbit8)

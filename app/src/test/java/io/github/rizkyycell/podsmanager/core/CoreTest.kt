@@ -783,4 +783,46 @@ class CoreTest {
         assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, true)), update + 60_000, update, false))
         assertEquals(true, KillCheck.killed(emptyList(), 0, update, true))
     }
+
+    @Test
+    fun dockMovesSearchToTheCornerAndKeepsHome() {
+        val dock = Dock(1080f, 2.625f, 5, false)
+        assertEquals(dock.item(4f, 0f), dock.orb(0f).x, 0.5f)
+        assertEquals(true, dock.orb(0f).y + dock.orb(0f).tall < dock.bar(0f).y - dock.bar(0f).tall)
+        assertEquals(dock.bar(1f).y, dock.orb(1f).y, 0.5f)
+        assertEquals(dock.bar(1f).x, dock.item(3f, 1f), 0.5f)
+        assertEquals(1080f, dock.bar(1f).x + dock.orb(1f).x, 0.5f)
+        assertEquals(0f, dock.melt(0f), 0.01f)
+    }
+
+    @Test
+    fun dockMirrorsForRightToLeft() {
+        val left = Dock(1080f, 2.625f, 5, false)
+        val right = Dock(1080f, 2.625f, 5, true)
+        assertEquals(1080f, left.orb(0.3f).x + right.orb(0.3f).x, 0.5f)
+        assertEquals(1080f, left.item(1f, 0f) + right.item(1f, 0f), 0.5f)
+        assertEquals(-left.steps(50f), right.steps(50f), 0.001f)
+    }
+
+    @Test
+    fun foldNeedsRealDistanceInOneDirection() {
+        val track = FoldTrack(100f)
+        assertEquals(null, track.move(-60f))
+        assertEquals(null, track.move(20f))
+        assertEquals(null, track.move(-60f))
+        assertEquals(true, track.move(-60f))
+        assertEquals(null, track.move(60f))
+        assertEquals(false, track.move(60f))
+    }
+
+    @Test
+    fun searchRanksTitlesAboveKeywords() {
+        val title = Search.score("bass", listOf("Bass tetap terasa saat pelan"), "")
+        val word = Search.score("bass", listOf("Equalizer"), "eq bass treble")
+        assertEquals(true, title > word && word > 0)
+        assertEquals(0, Search.score("bass kucing", listOf("Equalizer"), "eq bass treble"))
+        assertEquals(0, Search.score("  ", listOf("Equalizer"), ""))
+        assertEquals(true, Search.score("reglages", listOf("Réglages"), "") > 0)
+        assertEquals(true, Search.score("タイマー", listOf("スリープタイマー"), "") > 0)
+    }
 }

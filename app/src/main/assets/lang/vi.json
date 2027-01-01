@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "Nếu máy buộc dừng ứng dụng, chỉ mở lại mới chạy tiếp được.",
  "Supaya tidak mati saat aplikasi ditutup": "Để vẫn chạy khi đóng ứng dụng",
  "Model dan gambar": "Mẫu và hình ảnh",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "Đổi tên và hình ở Trang chủ, popup và widget. Tên Bluetooth trên máy không đổi."
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "Đổi tên và hình ở Trang chủ, popup và widget. Tên Bluetooth trên máy không đổi.",
+ "Cari fitur dan setelan": "Tìm tính năng và cài đặt",
+ "Pencarian": "Tìm kiếm",
+ "Tampilkan menu": "Hiện menu",
+ "Efek kaca pada navigasi": "Hiệu ứng kính trên thanh điều hướng",
+ "Matikan kalau HP terasa berat": "Tắt nếu điện thoại bị chậm",
+ "Tidak ada hasil untuk {0}": "Không có kết quả cho {0}",
+ "Coba kata lain, misalnya bass atau popup": "Thử từ khác, ví dụ bass hoặc popup",
+ "Semua halaman": "Tất cả trang",
+ "Halaman": "Trang"
 }

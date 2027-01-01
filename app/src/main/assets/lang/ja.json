@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "端末に強制停止された場合は、アプリを開き直す必要があります。",
  "Supaya tidak mati saat aplikasi ditutup": "アプリを閉じても動くようにする",
  "Model dan gambar": "モデルと画像",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "ホーム、ポップアップ、ウィジェットの名前と画像が変わります。端末のBluetooth名は変わりません。"
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "ホーム、ポップアップ、ウィジェットの名前と画像が変わります。端末のBluetooth名は変わりません。",
+ "Cari fitur dan setelan": "機能と設定を検索",
+ "Pencarian": "検索",
+ "Tampilkan menu": "メニューを表示",
+ "Efek kaca pada navigasi": "ナビゲーションのガラス効果",
+ "Matikan kalau HP terasa berat": "動作が重いときはオフにしてください",
+ "Tidak ada hasil untuk {0}": "「{0}」の結果はありません",
+ "Coba kata lain, misalnya bass atau popup": "bass や popup など別の言葉をお試しください",
+ "Semua halaman": "すべてのページ",
+ "Halaman": "ページ"
 }

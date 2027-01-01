@@ -90,6 +90,11 @@ fun SettingsTab() {
         SwitchRow("Animasi pembuka", "Diputar saat aplikasi dibuka", settings.intro) { value ->
             Prefs.update { it.copy(intro = value) }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SwitchRow("Efek kaca pada navigasi", "Matikan kalau HP terasa berat", settings.glass) { value ->
+                Prefs.update { it.copy(glass = value) }
+            }
+        }
         Choice("Mode warna", ThemeMode.entries.map { it to it.label }, settings.theme) { value ->
             Prefs.update { it.copy(theme = value) }
         }

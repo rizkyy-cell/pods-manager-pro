@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "إذا أوقفه الهاتف إجباريًا فلن يعود إلا بفتحه من جديد.",
  "Supaya tidak mati saat aplikasi ditutup": "ليبقى يعمل بعد إغلاق التطبيق",
  "Model dan gambar": "الطراز والصورة",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "يغيّر الاسم والصورة في الرئيسية والنافذة والأدوات. اسم البلوتوث في الهاتف لا يتغير."
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "يغيّر الاسم والصورة في الرئيسية والنافذة والأدوات. اسم البلوتوث في الهاتف لا يتغير.",
+ "Cari fitur dan setelan": "ابحث عن الميزات والإعدادات",
+ "Pencarian": "البحث",
+ "Tampilkan menu": "إظهار القائمة",
+ "Efek kaca pada navigasi": "تأثير الزجاج في شريط التنقل",
+ "Matikan kalau HP terasa berat": "أوقفه إذا كان الهاتف بطيئًا",
+ "Tidak ada hasil untuk {0}": "لا توجد نتائج لـ {0}",
+ "Coba kata lain, misalnya bass atau popup": "جرّب كلمة أخرى، مثل bass أو popup",
+ "Semua halaman": "كل الصفحات",
+ "Halaman": "صفحة"
 }

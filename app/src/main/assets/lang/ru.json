@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "Если телефон остановит приложение принудительно, поможет только повторное открытие.",
  "Supaya tidak mati saat aplikasi ditutup": "Чтобы работало после закрытия",
  "Model dan gambar": "Модель и картинка",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "Меняет имя и картинку на главной, в окне и виджетах. Имя Bluetooth в телефоне не меняется."
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "Меняет имя и картинку на главной, в окне и виджетах. Имя Bluetooth в телефоне не меняется.",
+ "Cari fitur dan setelan": "Поиск функций и настроек",
+ "Pencarian": "Поиск",
+ "Tampilkan menu": "Показать меню",
+ "Efek kaca pada navigasi": "Эффект стекла в навигации",
+ "Matikan kalau HP terasa berat": "Отключите, если телефон тормозит",
+ "Tidak ada hasil untuk {0}": "Ничего не найдено: {0}",
+ "Coba kata lain, misalnya bass atau popup": "Попробуйте другое слово, например bass или popup",
+ "Semua halaman": "Все страницы",
+ "Halaman": "Страница"
 }

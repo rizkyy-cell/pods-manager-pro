@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "ถ้าโทรศัพท์บังคับหยุดแอป ต้องเปิดแอปใหม่เท่านั้น",
  "Supaya tidak mati saat aplikasi ditutup": "เพื่อให้ทำงานต่อหลังปิดแอป",
  "Model dan gambar": "รุ่นและรูปภาพ",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "เปลี่ยนชื่อและรูปในหน้าหลัก ป๊อปอัป และวิดเจ็ต ชื่อบลูทูธในเครื่องไม่เปลี่ยน"
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "เปลี่ยนชื่อและรูปในหน้าหลัก ป๊อปอัป และวิดเจ็ต ชื่อบลูทูธในเครื่องไม่เปลี่ยน",
+ "Cari fitur dan setelan": "ค้นหาฟีเจอร์และการตั้งค่า",
+ "Pencarian": "ค้นหา",
+ "Tampilkan menu": "แสดงเมนู",
+ "Efek kaca pada navigasi": "เอฟเฟกต์กระจกบนแถบนำทาง",
+ "Matikan kalau HP terasa berat": "ปิดหากโทรศัพท์ทำงานช้า",
+ "Tidak ada hasil untuk {0}": "ไม่พบผลลัพธ์สำหรับ {0}",
+ "Coba kata lain, misalnya bass atau popup": "ลองคำอื่น เช่น bass หรือ popup",
+ "Semua halaman": "ทุกหน้า",
+ "Halaman": "หน้า"
 }

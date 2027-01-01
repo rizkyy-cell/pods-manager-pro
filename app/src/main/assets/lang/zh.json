@@ -906,5 +906,14 @@
  "Kalau HP menghentikan paksa aplikasi ini, hanya membuka aplikasi yang bisa menghidupkannya lagi.": "如果手机强行停止应用，只有重新打开才能恢复。",
  "Supaya tidak mati saat aplikasi ditutup": "关闭应用后继续运行",
  "Model dan gambar": "型号和图片",
- "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "更改主页、弹窗和小组件中的名称和图片。手机里的蓝牙名称不变。"
+ "Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.": "更改主页、弹窗和小组件中的名称和图片。手机里的蓝牙名称不变。",
+ "Cari fitur dan setelan": "搜索功能和设置",
+ "Pencarian": "搜索",
+ "Tampilkan menu": "显示菜单",
+ "Efek kaca pada navigasi": "导航栏玻璃效果",
+ "Matikan kalau HP terasa berat": "手机变慢时可关闭",
+ "Tidak ada hasil untuk {0}": "没有“{0}”的结果",
+ "Coba kata lain, misalnya bass atau popup": "换个词试试，例如 bass 或 popup",
+ "Semua halaman": "所有页面",
+ "Halaman": "页面"
 }
