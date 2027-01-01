@@ -59,6 +59,8 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 - Nama TWS bisa diganti di dalam aplikasi
 - Tutorial dengan tangan penunjuk, bantuan, dan tips
 - Cadangkan dan pulihkan pengaturan
+- Navigasi liquid glass yang mengecil saat digeser, dan bisa dimatikan
+- Pencarian untuk semua fitur dan setelan
 - 17 bahasa
 - Update dicek, diunduh, dan dipasang dari dalam aplikasi, bisa otomatis saat HP dicas
 
