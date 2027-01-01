@@ -97,7 +97,7 @@ private fun SignalCard() {
                         drawCircle(palette.text.copy(alpha = alpha), size.minDimension / 2 * part, style = Stroke(1.5.dp.toPx()))
                     }
                 }
-                ArtImage(ArtKind.BUD, settings.art, Modifier.size(74.dp, 94.dp))
+                ArtImage(ArtKind.bud(settings.look), settings.art, Modifier.size(74.dp, 94.dp))
             }
             Text(tr(distance(rssi)), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(

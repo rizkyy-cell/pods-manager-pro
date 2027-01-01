@@ -143,21 +143,24 @@ object AutoStart {
     val needed = transsion || xiaomi || other
 
     val guide: String = when {
-        transsion -> "Di Phone Master, buka Manajemen mulai otomatis, lalu nyalakan Pods Manager Pro."
+        transsion -> "Di Phone Master, cari Manajemen mulai otomatis di Toolbox atau Akselerasi. Kalau tidak ada, tambahkan ke Aplikasi terlindungi."
         xiaomi -> "Nyalakan Pods Manager Pro di daftar Mulai otomatis."
         else -> "Cari Mulai otomatis atau Aktivitas latar di info aplikasi, lalu izinkan."
     }
 
     fun open(context: Context) {
-        val target = when {
-            transsion -> context.packageManager.getLaunchIntentForPackage("com.transsion.phonemaster")
-            xiaomi -> Intent().setComponent(
-                ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        val targets = when {
+            transsion -> listOfNotNull(
+                screen("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"),
+                context.packageManager.getLaunchIntentForPackage("com.transsion.phonemaster"),
             )
-            else -> null
+            xiaomi -> listOf(screen("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"))
+            else -> emptyList()
         }
-        if (target == null || runCatching { context.startActivity(target) }.isFailure) openAppSettings(context)
+        if (targets.none { runCatching { context.startActivity(it) }.isSuccess }) openAppSettings(context)
     }
+
+    private fun screen(app: String, name: String): Intent = Intent().setComponent(ComponentName(app, name))
 }
 
 @Composable

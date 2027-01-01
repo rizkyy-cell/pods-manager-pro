@@ -12,6 +12,7 @@ data class SoundSetup(
     val loudness: Int,
     val balance: Int,
     val reverb: String,
+    val spatial: String = Spatial.OFF.name,
 ) {
     fun encode(): String = listOf(
         if (equalizer) "1" else "0",
@@ -23,16 +24,17 @@ data class SoundSetup(
         balance,
         reverb,
         name.replace("\n", " "),
+        spatial,
     ).joinToString("\n")
 
     companion object {
         fun decode(text: String): SoundSetup? {
             val parts = text.split("\n")
-            if (parts.size != 9) return null
+            if (parts.size !in 9..10) return null
             val bands = parts[1].split(",").map { it.toIntOrNull() ?: return null }
             if (bands.size != EqCurve.frequencies.size) return null
             val numbers = parts.subList(2, 7).map { it.toIntOrNull() ?: return null }
-            return SoundSetup(parts[0] == "1", bands, parts[8], numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], parts[7])
+            return SoundSetup(parts[0] == "1", bands, parts[8], numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], parts[7], parts.getOrElse(9) { Spatial.OFF.name })
         }
     }
 }
@@ -44,7 +46,7 @@ data class ModeState(val mode: SoundMode, val current: SoundSetup, val backup: S
         val profile = music.ifEmpty { before.encode() }
         val next = when (target) {
             SoundMode.NONE -> before
-            SoundMode.GAME -> before.copy(equalizer = false)
+            SoundMode.GAME -> before.copy(equalizer = false, spatial = Spatial.OFF.name)
             SoundMode.MUSIC -> (SoundSetup.decode(profile) ?: before).copy(equalizer = true)
         }
         return ModeState(target, next, if (target == SoundMode.NONE) "" else before.encode(), profile)

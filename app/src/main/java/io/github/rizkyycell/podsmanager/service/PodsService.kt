@@ -56,6 +56,7 @@ import io.github.rizkyycell.podsmanager.core.PopupGate
 import io.github.rizkyycell.podsmanager.core.ProximityParser
 import io.github.rizkyycell.podsmanager.core.Sample
 import io.github.rizkyycell.podsmanager.core.ScanPace
+import io.github.rizkyycell.podsmanager.core.VolumeCap
 import io.github.rizkyycell.podsmanager.core.scanPace
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Access
@@ -99,7 +100,10 @@ class PodsService : Service() {
     private val silentTask = Runnable { PodsRepository.silent() }
     private val burstTask = Runnable { burst(true) }
     private val burstEnd = Runnable { burst(false) }
-    private val effects = SoundEffects()
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val effects = SoundEffects(::volumePercent) { audio.isMusicActive }
+    private val volumeTask = Runnable { onVolume(true) }
+    private var lastVolume = -1
     private val link = DirectLink(handler, ::onDirectReading)
     private var linkWanted = false
     private var automation: Automation? = null
@@ -169,6 +173,7 @@ class PodsService : Service() {
                     intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR),
                 )
                 ACTION_BATTERY -> onHeadsetBattery(intent)
+                ACTION_VOLUME -> if (intent.getIntExtra(EXTRA_STREAM, AudioManager.STREAM_MUSIC) == AudioManager.STREAM_MUSIC) onVolume()
                 AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION ->
                     effects.openSession(intent.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0), Prefs.settings.value, busy)
                 AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION ->
@@ -201,6 +206,7 @@ class PodsService : Service() {
         }
         ready = true
         ServiceStatus.running = true
+        Revive.watch(this)
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         popup = PopupWindow(this)
         buttons = ButtonRemap(this, ::onButton)
@@ -221,6 +227,7 @@ class PodsService : Service() {
                 target?.let { device -> PodsRepository.kind(kindOf(device, PodsRepository.state.value.model)) }
                 effects.apply(it, busy)
                 listening?.update(busy)
+                onVolume()
                 updateButtons()
                 lastText = null
                 showNotification(PodsRepository.state.value)
@@ -251,11 +258,17 @@ class PodsService : Service() {
             ACTION_POPUP -> if (Access.overlay(this)) popup?.show(PodsRepository.state.value, Prefs.settings.value)
             ACTION_STOP -> {
                 Prefs.update { it.copy(monitor = false) }
+                Revive.stop(this)
                 stopSelf()
                 return START_NOT_STICKY
             }
         }
         return START_STICKY
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        if (ready && Prefs.settings.value.monitor) Revive.onSwiped(this)
     }
 
     override fun onDestroy() {
@@ -295,6 +308,7 @@ class PodsService : Service() {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(ACTION_BATTERY)
+            addAction(ACTION_VOLUME)
             addAction(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
             addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
             addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -385,14 +399,33 @@ class PodsService : Service() {
         updateScan()
     }
 
+    private fun volumePercent(): Int =
+        audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+
+    private fun onVolume(force: Boolean = false) {
+        if (!busy) return
+        val settings = Prefs.settings.value
+        val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        VolumeCap.lowered(now, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), settings.volumeLimit)?.let { target ->
+            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
+        }
+        val percent = volumePercent()
+        if (percent == lastVolume && !force) return
+        lastVolume = percent
+        if (settings.equalLoud) effects.apply(settings, true)
+    }
+
     private fun applyAudio() {
         effects.apply(Prefs.settings.value, busy)
+        handler.removeCallbacks(volumeTask)
+        if (busy) handler.postDelayed(volumeTask, ROUTE_DELAY)
         listening?.update(busy)
         updateButtons()
     }
 
     private fun kindOf(device: BluetoothDevice, model: Int?): DeviceKind =
         Devices.chosen(Prefs.settings.value.kinds, device.address)
+            ?: Prefs.settings.value.look.kind
             ?: Devices.detect(Access.displayName(device), runCatching { device.bluetoothClass?.deviceClass }.getOrNull(), model)
 
     private fun refreshWired() {
@@ -716,6 +749,9 @@ class PodsService : Service() {
         private const val ACTION_STOP = "stop"
         private const val ACTION_BATTERY = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
         private const val EXTRA_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
+        private const val ACTION_VOLUME = "android.media.VOLUME_CHANGED_ACTION"
+        private const val EXTRA_STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        private const val ROUTE_DELAY = 2_500L
         private const val SETTLE_DELAY = 800L
         private const val FALLBACK_DELAY = 6_000L
         private const val FAST_PERIOD = 30_000L
@@ -746,6 +782,7 @@ class PodsService : Service() {
                 runCatching { ContextCompat.startForegroundService(context, intent) }
                     .onFailure { PodsRepository.log("layanan gagal jalan: ${it.message}") }
             } else {
+                Revive.stop(context)
                 context.stopService(intent)
             }
         }

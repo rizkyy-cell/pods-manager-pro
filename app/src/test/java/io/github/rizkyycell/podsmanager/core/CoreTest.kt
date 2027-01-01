@@ -703,4 +703,83 @@ class CoreTest {
         assertEquals(0f, Headroom.decibels(List(10) { -2 }, 0), 0.001f)
         assertEquals(6.9f, Headroom.decibels(List(10) { 9 }, 80), 0.001f)
     }
+
+    @Test
+    fun orbitMovesSmoothlyAndNeverBoosts() {
+        listOf(Spatial.EIGHT, Spatial.SIXTEEN).forEach { kind ->
+            val orbit = Orbit.start(kind)
+            val step = 0.05f / orbit.seconds
+            var turn = 0f
+            while (turn < 1f) {
+                assertTrue(orbit.left(turn) <= 0f && orbit.right(turn) <= 0f)
+                assertTrue(kotlin.math.abs(orbit.left(turn + step) - orbit.left(turn)) < 1.5f)
+                turn += step
+            }
+        }
+    }
+
+    @Test
+    fun orbitReachesBothSides() {
+        val orbit = Orbit(10, 90, false)
+        assertEquals(orbit.left(0f), orbit.right(0f), 0.001f)
+        assertTrue(orbit.right(0.25f) - orbit.left(0.25f) > 15f)
+        assertTrue(orbit.left(0.75f) - orbit.right(0.75f) > 15f)
+        assertTrue(orbit.left(0.5f) < orbit.left(0f))
+    }
+
+    @Test
+    fun orbitSettingsSurviveStorage() {
+        assertEquals(Orbit(4, 55, true), Orbit.decode(Orbit(4, 55, true).encode(), Spatial.EIGHT))
+        assertEquals(Orbit.start(Spatial.SIXTEEN), Orbit.decode("", Spatial.SIXTEEN))
+        assertEquals(Orbit(20, 10, false), Orbit.decode("99,1,0", Spatial.EIGHT))
+    }
+
+    @Test
+    fun equalLoudnessFadesAsVolumeRises() {
+        val flat = List(10) { 0 }
+        assertEquals(flat, EqualLoud.add(flat, 60))
+        assertEquals(flat, EqualLoud.add(flat, 100))
+        assertEquals(7, EqualLoud.add(flat, 0).first())
+        assertTrue(EqualLoud.add(flat, 20).first() > EqualLoud.add(flat, 45).first())
+        assertEquals(12, EqualLoud.add(List(10) { 11 }, 0).first())
+    }
+
+    @Test
+    fun volumeCapOnlyLowers() {
+        assertEquals(null, VolumeCap.lowered(15, 15, VolumeCap.OFF))
+        assertEquals(9, VolumeCap.lowered(15, 15, 60))
+        assertEquals(null, VolumeCap.lowered(9, 15, 60))
+        assertEquals(1, VolumeCap.index(15, 1))
+    }
+
+    @Test
+    fun gameModeStopsSpatialAndRestoresIt() {
+        val round = setup.copy(spatial = "EIGHT")
+        val game = ModeState(SoundMode.NONE, round, "", "").switch(SoundMode.GAME)
+        assertEquals("OFF", game.current.spatial)
+        assertEquals(round, game.switch(SoundMode.NONE).current)
+    }
+
+    @Test
+    fun oldSoundProfilesStillLoad() {
+        val old = setup.encode().split("\n").dropLast(1).joinToString("\n")
+        assertEquals(setup, SoundSetup.decode(old))
+    }
+
+    @Test
+    fun lookNamesDoNotReplaceOwnName() {
+        assertEquals("AirPods Pro", PodsLook.name("Punyaku", PodsLook.PRO))
+        assertEquals("", PodsLook.name("AirPods Pro", PodsLook.AUTO))
+        assertEquals("Punyaku", PodsLook.name("Punyaku", PodsLook.AUTO))
+    }
+
+    @Test
+    fun killCheckIgnoresUpdatesAndOldEndings() {
+        val update = 1_000_000L
+        assertEquals(false, KillCheck.killed(listOf(Ending(update - 50, true)), 0, update, false))
+        assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, false)), 0, update, false))
+        assertEquals(true, KillCheck.killed(listOf(Ending(update + 60_000, true)), 0, update, false))
+        assertEquals(false, KillCheck.killed(listOf(Ending(update + 60_000, true)), update + 60_000, update, false))
+        assertEquals(true, KillCheck.killed(emptyList(), 0, update, true))
+    }
 }

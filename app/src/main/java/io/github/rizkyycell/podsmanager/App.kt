@@ -11,6 +11,7 @@ import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Snapshot
 import io.github.rizkyycell.podsmanager.data.WidgetStore
+import io.github.rizkyycell.podsmanager.service.Revive
 import io.github.rizkyycell.podsmanager.system.BatteryWidget
 
 class App : Application() {
@@ -24,6 +25,7 @@ class App : Application() {
         Exposure.init(this)
         CrashLog.init(this)
         WidgetStore.init(this)
+        Revive.init(this)
         PodsRepository.rename(Prefs.settings.value.customName)
     }
 

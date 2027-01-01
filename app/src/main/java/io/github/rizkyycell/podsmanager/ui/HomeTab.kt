@@ -67,6 +67,7 @@ import io.github.rizkyycell.podsmanager.data.WidgetLook
 import io.github.rizkyycell.podsmanager.data.WidgetSize
 import io.github.rizkyycell.podsmanager.data.WidgetStyle
 import io.github.rizkyycell.podsmanager.service.PodsService
+import io.github.rizkyycell.podsmanager.service.Revive
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -118,6 +119,7 @@ private fun SetupCard() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     val ready = remember(refresh) { Access.bluetooth(context) }
     val overlay = remember(refresh) { Access.overlay(context) }
+    val killed by Revive.killed.collectAsStateWithLifecycle()
     val settings by Prefs.settings.collectAsStateWithLifecycle()
     when {
         !ready -> Group(null) {
@@ -134,6 +136,11 @@ private fun SetupCard() {
         settings.popup && !overlay -> Group(null) {
             LinkRow("Popup belum bisa muncul", "Izinkan tampil di atas aplikasi lain", R.drawable.ic_popup) {
                 navigator.open(Page.CHECK)
+            }
+        }
+        killed -> Group(null) {
+            LinkRow("HP sempat mematikan aplikasi", "Buka supaya tetap berjalan", R.drawable.ic_shield) {
+                navigator.open(Page.KEEP)
             }
         }
     }
@@ -207,10 +214,10 @@ private fun BatteryCard(state: PodsState) {
         ) {
             if (solo == null) {
                 BatteryCell("Kiri", state.left, position(state.left, state.earSeen), Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.graphicsLayer { translationY = lift.value * density })
+                    if (!settings.podsPhoto) ArtImage(ArtKind.bud(settings.look), settings.art, it.graphicsLayer { translationY = lift.value * density })
                 }
                 BatteryCell("Kanan", state.right, position(state.right, state.earSeen), Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.BUD, settings.art, it.graphicsLayer { translationY = -lift.value * density }, mirror = true)
+                    if (!settings.podsPhoto) ArtImage(ArtKind.bud(settings.look), settings.art, it.graphicsLayer { translationY = -lift.value * density }, mirror = true)
                 }
                 BatteryCell(caseLabel(state), state.case, casePower(state.case), Modifier.weight(1.3f)) {
                     if (!settings.podsPhoto) OpeningCase(settings.art, state.connected, it)

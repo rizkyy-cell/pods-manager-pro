@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.SoundMode
+import io.github.rizkyycell.podsmanager.core.Spatial
+import io.github.rizkyycell.podsmanager.core.VolumeCap
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Exposure
 import io.github.rizkyycell.podsmanager.data.Languages
@@ -57,10 +59,25 @@ fun SoundTab() {
         LinkRow("Equalizer", if (settings.equalizer) tr("Aktif") + " · " + tr(settings.eqName) else "Mati", R.drawable.ic_eq) {
             navigator.open(Page.EQUALIZER)
         }
+        LinkRow("Suara 3D, 8D, 16D", if (settings.spatial == Spatial.OFF) "Suara terasa mengelilingi kepala" else tr("Aktif") + " · " + settings.spatial.label, R.drawable.ic_headset) {
+            navigator.open(Page.SPATIAL)
+        }
         LinkRow("Suara latar dan tidur", ambient?.let { tr("Diputar") + " · " + tr(it.label) } ?: "Untuk fokus atau tidur", R.drawable.ic_moon) {
             navigator.open(Page.AMBIENT)
         }
         LinkRow("Mikrofon HP ke TWS", "Dengar suara di dekat HP", R.drawable.ic_mic) { navigator.open(Page.LISTEN) }
+    }
+    Group("Volume", R.drawable.ic_sound) {
+        SliderRow("Pelankan lagi", settings.trim, 0..30, 1, { if (it == 0) "Mati" else "−$it dB" }) { value ->
+            Prefs.update { it.copy(trim = value) }
+        }
+        Note("Untuk volume di bawah tingkat terendah HP, atau di antara dua tingkat.")
+        SliderRow("Batas volume", settings.volumeLimit, 30..100, 5, { if (it == VolumeCap.OFF) "Mati" else "$it%" }) { value ->
+            Prefs.update { it.copy(volumeLimit = value) }
+        }
+        SwitchRow("Bass tetap terasa saat pelan", "Bass dan treble naik saat volume kecil", settings.equalLoud, R.drawable.ic_eq) { value ->
+            Prefs.update { it.copy(equalLoud = value) }
+        }
     }
     Group("Suara informasi", R.drawable.ic_speak) {
         LinkRow("Bacakan suara", "Notifikasi, panggilan, dan baterai", R.drawable.ic_speak) { navigator.open(Page.ANNOUNCE) }

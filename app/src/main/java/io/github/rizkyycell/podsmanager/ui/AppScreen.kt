@@ -94,6 +94,7 @@ enum class Page(val title: String, @DrawableRes val icon: Int) {
     BUTTONS("Tombol TWS", R.drawable.ic_button),
     CONNECT("Saat tersambung", R.drawable.ic_automatic),
     EQUALIZER("Equalizer", R.drawable.ic_eq),
+    SPATIAL("Suara 3D, 8D, 16D", R.drawable.ic_headset),
     AMBIENT("Suara latar", R.drawable.ic_moon),
     ANNOUNCE("Bacakan suara", R.drawable.ic_speak),
     LISTEN("Mikrofon HP ke TWS", R.drawable.ic_mic),
@@ -104,6 +105,7 @@ enum class Page(val title: String, @DrawableRes val icon: Int) {
     NOTICE("Notifikasi", R.drawable.ic_bell),
     ALERTS("Peringatan", R.drawable.ic_battery),
     PERMISSIONS("Izin aplikasi", R.drawable.ic_shield),
+    KEEP("Tetap berjalan", R.drawable.ic_shield),
     GUIDE("Bantuan", R.drawable.ic_help),
     LOG("Laporan masalah", R.drawable.ic_log),
     CHECK("Cek popup", R.drawable.ic_popup),
@@ -314,6 +316,7 @@ private fun SubPage(page: Page, onBack: () -> Unit) {
             Page.NEARBY -> NearbyPage()
             Page.LID -> LidPage()
             Page.EQUALIZER -> EqualizerPage()
+            Page.SPATIAL -> SpatialPage()
             Page.AMBIENT -> AmbientPage()
             Page.ANNOUNCE -> AnnouncePage()
             Page.LISTEN -> ListenPage()
@@ -322,6 +325,7 @@ private fun SubPage(page: Page, onBack: () -> Unit) {
             Page.NOTICE -> NoticePage()
             Page.ALERTS -> AlertsPage()
             Page.PERMISSIONS -> PermissionsPage()
+            Page.KEEP -> KeepPage()
             Page.GUIDE -> GuidePage()
             Page.LOG -> LogPage()
             Page.CHECK -> CheckPage()

@@ -294,9 +294,9 @@ class PopupCard(
     private fun bud(right: Boolean): View {
         val slot = if (right) MediaSlot.STICKER_RIGHT else MediaSlot.STICKER_LEFT
         val view = sticker(slot) ?: if (settings.popupSpin) {
-            ArtView(context, settings.art, ArtKind.SPIN_BUD, right).also { spinning.add(it) }
+            ArtView(context, settings.art, ArtKind.spinBud(settings.look), right).also { spinning.add(it) }
         } else {
-            ArtView(context, settings.art, ArtKind.BUD, right)
+            ArtView(context, settings.art, ArtKind.bud(settings.look), right)
         }
         buds.add(view)
         return view

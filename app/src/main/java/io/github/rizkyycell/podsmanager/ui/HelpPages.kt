@@ -209,7 +209,7 @@ fun EarTestPage() {
                     val scale by animateFloatAsState(if (active) 1.15f else 1f, spring(dampingRatio = 0.5f), label = "bunyi")
                     val light by animateFloatAsState(if (active || side == null) 1f else 0.35f, label = "terang")
                     ArtImage(
-                        ArtKind.BUD,
+                        ArtKind.bud(settings.look),
                         settings.art,
                         Modifier.size(92.dp, 116.dp).graphicsLayer {
                             scaleX = scale

@@ -7,10 +7,14 @@ import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.core.LidMode
 import io.github.rizkyycell.podsmanager.core.ModeState
+import io.github.rizkyycell.podsmanager.core.NoiseKind
+import io.github.rizkyycell.podsmanager.core.Orbit
+import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.PodsLook
 import io.github.rizkyycell.podsmanager.core.SoundMode
 import io.github.rizkyycell.podsmanager.core.SoundSetup
-import io.github.rizkyycell.podsmanager.core.NoiseKind
-import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.Spatial
+import io.github.rizkyycell.podsmanager.core.VolumeCap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -207,10 +211,36 @@ data class Settings(
     val soundBackup: String = "",
     val musicProfile: String = "",
     val intro: Boolean = true,
+    val spatial: Spatial = Spatial.OFF,
+    val orbit3: String = "",
+    val orbit8: String = "",
+    val orbit16: String = "",
+    val trim: Int = 0,
+    val volumeLimit: Int = VolumeCap.OFF,
+    val equalLoud: Boolean = false,
+    val look: PodsLook = PodsLook.AUTO,
 )
 
+fun Settings.orbit(kind: Spatial = spatial): Orbit = Orbit.decode(
+    when (kind) {
+        Spatial.EIGHT -> orbit8
+        Spatial.SIXTEEN -> orbit16
+        else -> orbit3
+    },
+    kind,
+)
+
+fun Settings.with(kind: Spatial, orbit: Orbit?): Settings {
+    val text = orbit?.encode().orEmpty()
+    return when (kind) {
+        Spatial.EIGHT -> copy(orbit8 = text)
+        Spatial.SIXTEEN -> copy(orbit16 = text)
+        else -> copy(orbit3 = text)
+    }
+}
+
 private fun Settings.sound() =
-    SoundSetup(equalizer, eqBands, eqName, bassBoost, treble, surround, loudness, balance, reverb.name)
+    SoundSetup(equalizer, eqBands, eqName, bassBoost, treble, surround, loudness, balance, reverb.name, spatial.name)
 
 private fun Settings.modes() = ModeState(soundMode, sound(), soundBackup, musicProfile)
 
@@ -227,6 +257,7 @@ private fun Settings.with(state: ModeState): Settings = copy(
     loudness = state.current.loudness,
     balance = state.current.balance,
     reverb = Reverb.entries.firstOrNull { it.name == state.current.reverb } ?: Reverb.OFF,
+    spatial = Spatial.entries.firstOrNull { it.name == state.current.spatial } ?: Spatial.OFF,
 )
 
 object Prefs {
@@ -342,6 +373,14 @@ object Prefs {
             soundBackup = store.getString("soundBackup", null) ?: base.soundBackup,
             musicProfile = store.getString("musicProfile", null) ?: base.musicProfile,
             intro = store.getBoolean("intro", base.intro),
+            spatial = choice("spatial", base.spatial),
+            orbit3 = store.getString("orbit3", null) ?: base.orbit3,
+            orbit8 = store.getString("orbit8", null) ?: base.orbit8,
+            orbit16 = store.getString("orbit16", null) ?: base.orbit16,
+            trim = store.getInt("trim", base.trim),
+            volumeLimit = store.getInt("volumeLimit", base.volumeLimit),
+            equalLoud = store.getBoolean("equalLoud", base.equalLoud),
+            look = choice("look", base.look),
         )
     }
 
@@ -419,6 +458,14 @@ object Prefs {
             .putString("soundBackup", next.soundBackup)
             .putString("musicProfile", next.musicProfile)
             .putBoolean("intro", next.intro)
+            .putString("spatial", next.spatial.name)
+            .putString("orbit3", next.orbit3)
+            .putString("orbit8", next.orbit8)
+            .putString("orbit16", next.orbit16)
+            .putInt("trim", next.trim)
+            .putInt("volumeLimit", next.volumeLimit)
+            .putBoolean("equalLoud", next.equalLoud)
+            .putString("look", next.look.name)
             .putString("eqName", next.eqName)
             .putString("language", next.language)
             .putBoolean("saver", next.saver)

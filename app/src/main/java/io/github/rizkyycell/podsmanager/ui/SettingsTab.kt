@@ -36,6 +36,7 @@ import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.Devices
 import io.github.rizkyycell.podsmanager.core.NoiseMode
+import io.github.rizkyycell.podsmanager.core.PodsLook
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Accent
 import io.github.rizkyycell.podsmanager.data.Access
@@ -51,6 +52,7 @@ import io.github.rizkyycell.podsmanager.data.ThemeMode
 import io.github.rizkyycell.podsmanager.service.DirectLink
 import io.github.rizkyycell.podsmanager.service.LinkPhase
 import io.github.rizkyycell.podsmanager.service.PodsService
+import io.github.rizkyycell.podsmanager.system.BatteryWidget
 import io.github.rizkyycell.podsmanager.update.UpdateState
 import io.github.rizkyycell.podsmanager.update.Updater
 import kotlinx.coroutines.delay
@@ -76,6 +78,7 @@ fun SettingsTab() {
         LinkRow("Perangkat", state.shownName ?: "Belum ada perangkat", R.drawable.ic_device) { navigator.open(Page.DEVICES) }
         LinkRow("Tombol TWS", if (settings.buttonsOn) "Aktif" else "Mati", R.drawable.ic_button) { navigator.open(Page.BUTTONS) }
         LinkRow("Saat tersambung", "Musik, volume, notifikasi, dan aplikasi", R.drawable.ic_automatic) { navigator.open(Page.CONNECT) }
+        LinkRow("Tetap berjalan", "Supaya tidak mati saat aplikasi ditutup", R.drawable.ic_shield) { navigator.open(Page.KEEP) }
         LinkRow("Peringatan baterai", "Lemah, penuh, dan tidak mengisi", R.drawable.ic_battery) { navigator.open(Page.ALERTS) }
     }
     Group("Widget dan notifikasi", R.drawable.ic_widget) {
@@ -165,6 +168,21 @@ fun DevicesPage() {
             }
             Note("Mengubah gambar dan cara baterai ditampilkan. Pilih sendiri kalau salah terdeteksi.")
         }
+    }
+    Group("Model dan gambar", R.drawable.ic_buds) {
+        Choice("Model", PodsLook.entries.map { it to it.label }, settings.look) { value ->
+            val name = PodsLook.name(settings.customName, value)
+            Prefs.update {
+                it.copy(
+                    look = value,
+                    customName = name,
+                    kinds = if (address != null && value != PodsLook.AUTO) Devices.choose(it.kinds, address, null) else it.kinds,
+                )
+            }
+            PodsRepository.rename(name)
+            BatteryWidget.refresh(context)
+        }
+        Note("Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.")
     }
     Group("Nama dan sisi", R.drawable.ic_edit) {
         OutlinedTextField(
