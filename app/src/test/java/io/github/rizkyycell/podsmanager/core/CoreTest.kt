@@ -658,4 +658,9 @@ class CoreTest {
         assertEquals(Gesture.ONE, TouchLog.following(setOf(Gesture.DOWN), Gesture.DOWN))
         assertNull(TouchLog.following(Gesture.entries.toSet(), Gesture.DOWN))
     }
+
+    @Test
+    fun defaultEffectStaysBass() {
+        assertEquals("Bass", EqCurve.music[1].name)
+    }
 }
