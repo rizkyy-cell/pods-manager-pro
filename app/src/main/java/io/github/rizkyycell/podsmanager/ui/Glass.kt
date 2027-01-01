@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -82,10 +83,11 @@ private fun Frost(layer: GraphicsLayer, blur: Boolean, shapes: () -> Shapes) {
     Box(
         Modifier.fillMaxSize().drawWithContent {
             val now = shapes()
-            val outline = Path().apply {
-                addRoundRect(round(now.bar))
-                addRoundRect(round(now.orb))
-            }
+            val outline = Path.combine(
+                PathOperation.Union,
+                Path().apply { addRoundRect(round(now.bar)) },
+                Path().apply { addRoundRect(round(now.orb)) },
+            )
             if (blur) clipPath(outline) { this@drawWithContent.drawContent() }
             drawPath(outline, palette.bar.copy(alpha = if (blur) 0.55f else 0.96f))
             drawPath(outline, if (palette.dark) palette.line else palette.divider, style = Stroke(1.dp.toPx()))

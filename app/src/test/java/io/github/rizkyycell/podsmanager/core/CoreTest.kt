@@ -785,13 +785,16 @@ class CoreTest {
     }
 
     @Test
-    fun dockMovesSearchToTheCornerAndKeepsHome() {
+    fun dockJoinsMenuAndSearchAtTheCorner() {
         val dock = Dock(1080f, 2.625f, 5, false)
         assertEquals(dock.item(4f, 0f), dock.orb(0f).x, 0.5f)
         assertEquals(true, dock.orb(0f).y + dock.orb(0f).tall < dock.bar(0f).y - dock.bar(0f).tall)
         assertEquals(dock.bar(1f).y, dock.orb(1f).y, 0.5f)
-        assertEquals(dock.bar(1f).x, dock.item(3f, 1f), 0.5f)
-        assertEquals(1080f, dock.bar(1f).x + dock.orb(1f).x, 0.5f)
+        val pair = dock.bar(1f)
+        val orb = dock.orb(1f)
+        assertEquals(dock.bar(0f).x + dock.bar(0f).wide, pair.x + pair.wide, 0.5f)
+        assertEquals(true, orb.x + orb.wide < pair.x + pair.wide && orb.tall < pair.tall)
+        assertEquals(2 * pair.x, dock.item(3f, 1f) + orb.x, 0.5f)
         assertEquals(0f, dock.melt(0f), 0.01f)
     }
 

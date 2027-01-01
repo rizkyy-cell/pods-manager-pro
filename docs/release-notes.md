@@ -3,7 +3,7 @@ Navigasi baru bergaya liquid glass dan pencarian untuk semua fitur.
 **Baru**
 - Navigasi kaca: isi halaman terlihat membias di balik menu bawah
 - Gelembung penanda tab bisa digeser dengan jari
-- Menu mengecil saat layar digeser ke atas, lalu kembali saat digeser ke bawah
+- Saat layar digeser ke atas, menu dan tombol cari menyatu jadi satu kapsul di kanan bawah, lalu kembali saat digeser ke bawah
 - Tombol cari untuk menemukan semua fitur dan setelan, lalu langsung menuju tempatnya
 - Efek kaca bisa dimatikan di Setelan → Tampilan aplikasi
 

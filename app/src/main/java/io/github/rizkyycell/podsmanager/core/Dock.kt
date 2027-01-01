@@ -14,19 +14,19 @@ class Dock(private val width: Float, private val unit: Float, private val count:
     private val floor = (TOP + ORB + GAP + BAR) * unit
 
     fun bar(fold: Float): Blob {
-        val wide = mix(width - 2 * SIDE * unit, SMALL * unit, fold)
+        val wide = mix(width - 2 * SIDE * unit, PAIR * unit, fold)
         val tall = mix(BAR * unit, SMALL * unit, fold)
-        return Blob(flip(SIDE * unit + wide / 2), floor - tall / 2, wide / 2, tall / 2)
+        return Blob(flip(width - SIDE * unit - wide / 2), floor - tall / 2, wide / 2, tall / 2)
     }
 
     fun orb(fold: Float): Blob {
-        val size = mix(ORB * unit, SMALL * unit, fold) / 2
+        val size = mix(ORB * unit, INSIDE * unit, fold) / 2
         val x = mix(slot(count - 1f), width - (SIDE + SMALL / 2) * unit, fold)
         val y = mix((TOP + ORB / 2) * unit, floor - SMALL / 2 * unit, fold)
         return Blob(flip(x), y, size, size)
     }
 
-    fun item(index: Float, fold: Float): Float = flip(mix(slot(index), (SIDE + SMALL / 2) * unit, fold))
+    fun item(index: Float, fold: Float): Float = flip(mix(slot(index), width - (SIDE + PAIR - SMALL / 2) * unit, fold))
 
     fun bead(place: Float, fold: Float, lift: Float): Blob {
         val away = abs(place - place.roundToInt())
@@ -54,6 +54,8 @@ class Dock(private val width: Float, private val unit: Float, private val count:
         const val SIDE = 14f
         const val INNER = 6f
         const val SMALL = 58f
+        const val PAIR = 112f
+        const val INSIDE = 50f
         const val BEAD = 54f
         const val MELT = 30f
         const val HEIGHT = TOP + ORB + GAP + BAR + BOTTOM

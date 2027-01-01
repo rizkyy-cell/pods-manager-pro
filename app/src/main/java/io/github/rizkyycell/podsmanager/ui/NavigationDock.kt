@@ -155,7 +155,7 @@ fun NavigationDock(
             if (folded) {
                 Box(
                     Modifier
-                        .at { dock.bar(1f) }
+                        .at { dock.bar(1f).copy(x = dock.item(0f, 1f), wide = Dock.SMALL / 2 * density.density) }
                         .size(Dock.SMALL.dp)
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClick = onUnfold)
