@@ -36,13 +36,14 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 - Tombol Control Center untuk baterai, popup, dan suara latar
 
 **Suara dan kontrol**
-- Equalizer 10 band, reverb, pustaka efek, simpan, bagikan, dan impor
-- Tes earbud kiri dan kanan
+- Equalizer 10 band, keseimbangan kiri dan kanan, reverb, pustaka efek, simpan, bagikan, dan impor
+- Tes earbud kiri dan kanan, cek kesehatan earbud, dan tes mic TWS
+- Tes tombol: ketuk, tekan lama, dan geser volume
 - Ubah fungsi tombol TWS saat musik diputar
 - Saat tersambung: cegah atau lanjutkan musik, batasi volume, bisukan notifikasi, buka aplikasi
 - Jeda dan lanjut musik otomatis, kalau TWS mengirim tanda dipakai
 - 15 suara latar (desis, hujan, alam, kota), timer tidur, dan jeda saat tertidur
-- Mikrofon HP ke TWS
+- Mikrofon HP ke TWS, mono atau stereo, dengan fokus suara orang atau suara sekitar
 - Lama mendengarkan 7 hari
 - Notifikasi dan panggilan masuk dibacakan
 - Peredam bising lewat sambungan langsung (uji coba)
@@ -86,7 +87,7 @@ TWS tidak terbaca? Buka **Setelan → Laporan masalah → Salin**, lalu tempel d
 
 Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimpan kalau kamu menyalakannya.
 
-- Mikrofon hanya dipakai saat Mikrofon HP ke TWS berjalan, dan suaranya tidak direkam.
+- Mikrofon hanya dipakai saat Mikrofon HP ke TWS atau Tes mic TWS berjalan. Mikrofon HP ke TWS tidak merekam. Rekaman Tes mic hanya ada di memori dan hilang saat halaman ditutup.
 - Akses notifikasi dipakai untuk membacakan notifikasi, info lagu, dan tombol TWS. Isi notifikasi hanya dibaca kalau kamu menyalakannya, dan tidak disimpan.
 
 Internet dipakai untuk mengecek dan mengunduh update dari GitHub. Gambar peta diunduh dari OpenStreetMap hanya saat halaman peta dibuka, jadi server peta menerima area yang kamu lihat.
