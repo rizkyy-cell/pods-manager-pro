@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Kulaklık penceresi</string>
     <string name="label_tile_ambient">Ortam sesi</string>
     <string name="label_tile_noise">Gürültü modu</string>
+    <string name="label_tile_game">Oyun modu</string>
+    <string name="label_tile_music">Müzik modu</string>
 </resources>

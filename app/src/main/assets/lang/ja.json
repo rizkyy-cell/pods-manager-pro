@@ -244,7 +244,7 @@
  "Stiker sendiri": "自分のステッカー",
  "Earbud kiri": "左イヤホン",
  "Earbud kanan": "右イヤホン",
- "Animasi pembuka": "開始アニメーション",
+ "Animasi pembuka": "起動アニメーション",
  "Foto TWS asli": "実物の写真",
  "Stiker dipakai": "ステッカー使用中",
  "Gambar bawaan": "内蔵画像",
@@ -860,5 +860,11 @@
  "Geser ke bawah": "下にスライド",
  "Suara tajam": "シャープな音",
  "Suara orang": "人の声",
- "Suara sekitar": "周囲の音"
+ "Suara sekitar": "周囲の音",
+ "Mode cepat": "クイックモード",
+ "Mode Game": "ゲームモード",
+ "Mode Musik": "音楽モード",
+ "Matikan semua efek suara": "すべての音響効果をオフ",
+ "Pakai setelan musikmu": "音楽用の設定を使う",
+ "Diputar saat aplikasi dibuka": "アプリを開くと再生"
 }

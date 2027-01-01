@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Aviso de batería</string>
     <string name="label_tile_ambient">Sonido ambiental</string>
     <string name="label_tile_noise">Modo de ruido</string>
+    <string name="label_tile_game">Modo juego</string>
+    <string name="label_tile_music">Modo música</string>
 </resources>

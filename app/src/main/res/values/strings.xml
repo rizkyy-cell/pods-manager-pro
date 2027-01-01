@@ -11,4 +11,6 @@
     <string name="label_tile_popup">Battery popup</string>
     <string name="label_tile_ambient">Ambient sound</string>
     <string name="label_tile_noise">Noise mode</string>
+    <string name="label_tile_game">Game mode</string>
+    <string name="label_tile_music">Music mode</string>
 </resources>

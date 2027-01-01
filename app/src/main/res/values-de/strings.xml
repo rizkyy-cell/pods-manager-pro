@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Ohrhörer-Pop-up</string>
     <string name="label_tile_ambient">Hintergrundklang</string>
     <string name="label_tile_noise">Geräuschmodus</string>
+    <string name="label_tile_game">Spielmodus</string>
+    <string name="label_tile_music">Musikmodus</string>
 </resources>

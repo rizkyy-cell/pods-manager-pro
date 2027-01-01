@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Окно наушников</string>
     <string name="label_tile_ambient">Фоновый звук</string>
     <string name="label_tile_noise">Режим шума</string>
+    <string name="label_tile_game">Игровой режим</string>
+    <string name="label_tile_music">Режим музыки</string>
 </resources>

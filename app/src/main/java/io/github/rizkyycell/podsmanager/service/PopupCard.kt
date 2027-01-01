@@ -4,16 +4,19 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.text.TextUtils
+import android.util.LruCache
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -124,6 +127,12 @@ class PopupCard(
         }
     }
 
+    fun settle() {
+        batteries.forEach { it.start() }
+        spinning.forEach { it.spin() }
+        lid?.open()
+    }
+
     fun release() {
         closed = true
         videos.forEach { it.release() }
@@ -214,8 +223,14 @@ class PopupCard(
 
     private fun load(target: ImageView, slot: MediaSlot, maxSide: Int) {
         val file = MediaFiles.file(context, slot)
+        val key = "${file.path}:${file.lastModified()}:$maxSide"
+        stills.get(key)?.let {
+            target.setImageBitmap(it)
+            return
+        }
         thread(name = "popup-media") {
             val drawable = MediaFiles.decode(file, maxSide) ?: return@thread
+            (drawable as? BitmapDrawable)?.bitmap?.let { stills.put(key, it) }
             uiHandler.post {
                 if (!closed) {
                     target.setImageDrawable(drawable)
@@ -369,5 +384,6 @@ class PopupCard(
 
     private companion object {
         const val INTRO_LIMIT = 6_000L
+        val stills = LruCache<String, Bitmap>(4)
     }
 }

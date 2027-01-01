@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.core.Balance
 import io.github.rizkyycell.podsmanager.core.EqCurve
+import io.github.rizkyycell.podsmanager.core.Headroom
 import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Reverb
 import io.github.rizkyycell.podsmanager.data.Settings
@@ -67,7 +68,7 @@ class SoundEffects {
             return
         }
         val gains = EqCurve.withTreble(settings.eqBands, settings.treble)
-        val wide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !dynamicsFailed && tenBands(gains, settings.loudness, settings.balance)
+        val wide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !dynamicsFailed && tenBands(gains, settings.loudness, settings.balance, Headroom.decibels(gains, settings.bassBoost))
         val works = wide || fiveBands(gains)
         if (!works) {
             release()
@@ -79,13 +80,13 @@ class SoundEffects {
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
-    private fun tenBands(gains: List<Int>, loudness: Int, balance: Int): Boolean {
+    private fun tenBands(gains: List<Int>, loudness: Int, balance: Int, headroom: Float): Boolean {
         val result = runCatching {
             val active = dynamics ?: createDynamics().also { dynamics = it }
             gains.forEachIndexed { index, gain ->
                 active.setPreEqBandAllChannelsTo(index, DynamicsProcessing.EqBand(true, edge(index), gain.toFloat()))
             }
-            val level = loudness / 100f * MAX_LOUDNESS
+            val level = loudness / 100f * MAX_LOUDNESS - headroom
             active.setInputGainbyChannel(0, level + Balance.left(balance))
             active.setInputGainbyChannel(1, level + Balance.right(balance))
             active.enabled = true
@@ -115,7 +116,7 @@ class SoundEffects {
             true,
         )
             .setPreferredFrameDuration(FRAME)
-            .setLimiterAllChannelsTo(DynamicsProcessing.Limiter(true, true, 0, 1f, 60f, 10f, -1f, 0f))
+            .setLimiterAllChannelsTo(DynamicsProcessing.Limiter(true, true, 0, 1f, 200f, 10f, -1.5f, 0f))
             .build()
         return DynamicsProcessing(PRIORITY, GLOBAL_SESSION, config)
     }
@@ -145,8 +146,7 @@ class SoundEffects {
                 effect.setStrength((settings.bassBoost * 10).toShort())
                 effect.enabled = true
             } else {
-                bass?.release()
-                bass = null
+                bass?.enabled = false
             }
         }.onFailure { PodsRepository.log("bass boost ditolak: ${it.message}") }
         runCatching {
@@ -155,8 +155,7 @@ class SoundEffects {
                 effect.setStrength((settings.surround * 10).toShort())
                 effect.enabled = true
             } else {
-                virtualizer?.release()
-                virtualizer = null
+                virtualizer?.enabled = false
             }
         }.onFailure { PodsRepository.log("surround ditolak: ${it.message}") }
     }

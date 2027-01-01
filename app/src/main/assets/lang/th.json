@@ -244,7 +244,7 @@
  "Stiker sendiri": "สติกเกอร์ของคุณ",
  "Earbud kiri": "หูฟังซ้าย",
  "Earbud kanan": "หูฟังขวา",
- "Animasi pembuka": "แอนิเมชันเปิด",
+ "Animasi pembuka": "แอนิเมชันเปิดแอป",
  "Foto TWS asli": "รูปจริง",
  "Stiker dipakai": "ใช้สติกเกอร์อยู่",
  "Gambar bawaan": "รูปเดิม",
@@ -860,5 +860,11 @@
  "Geser ke bawah": "เลื่อนลง",
  "Suara tajam": "เสียงคม",
  "Suara orang": "เสียงคน",
- "Suara sekitar": "เสียงรอบข้าง"
+ "Suara sekitar": "เสียงรอบข้าง",
+ "Mode cepat": "โหมดด่วน",
+ "Mode Game": "โหมดเกม",
+ "Mode Musik": "โหมดเพลง",
+ "Matikan semua efek suara": "ปิดเอฟเฟกต์เสียงทั้งหมด",
+ "Pakai setelan musikmu": "ใช้การตั้งค่าเพลงของคุณ",
+ "Diputar saat aplikasi dibuka": "เล่นเมื่อเปิดแอป"
 }

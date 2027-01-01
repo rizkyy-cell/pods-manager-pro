@@ -860,5 +860,11 @@
  "Geser ke bawah": "नीचे स्लाइड",
  "Suara tajam": "तीखी आवाज़",
  "Suara orang": "लोगों की आवाज़",
- "Suara sekitar": "आसपास की आवाज़"
+ "Suara sekitar": "आसपास की आवाज़",
+ "Mode cepat": "त्वरित मोड",
+ "Mode Game": "गेम मोड",
+ "Mode Musik": "म्यूज़िक मोड",
+ "Matikan semua efek suara": "सभी ध्वनि प्रभाव बंद करें",
+ "Pakai setelan musikmu": "आपकी म्यूज़िक सेटिंग इस्तेमाल करें",
+ "Diputar saat aplikasi dibuka": "ऐप खुलने पर चलता है"
 }

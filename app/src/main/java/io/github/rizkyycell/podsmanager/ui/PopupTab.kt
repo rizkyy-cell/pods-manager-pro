@@ -144,12 +144,28 @@ fun rememberPopupPreview(): () -> Unit {
 @Composable
 fun PopupSample(settings: Settings) {
     val state by PodsRepository.state.collectAsStateWithLifecycle()
-    val shown = if (state.hasPods || state.wired) state.copy(rssi = null, updatedAt = null) else popupSample
+    val shown = if (state.hasPods || state.wired) state.looks() else popupSample
     val look = settings.copy(popup = true, popupSeconds = 0, popupCooldown = 0, eqBands = emptyList(), popupVibrate = false)
+    val animate = remember(look) { booleanArrayOf(true) }
     key(look, shown) {
-        AndroidView({ PopupCard(it, shown, look).apply { start() } }, Modifier.fillMaxWidth(), onRelease = { it.release() })
+        AndroidView(
+            { PopupCard(it, shown, look).apply { if (animate[0]) start() else settle(); animate[0] = false } },
+            Modifier.fillMaxWidth(),
+            onRelease = { it.release() },
+        )
     }
 }
+
+private fun PodsState.looks(): PodsState = copy(
+    rssi = null,
+    updatedAt = null,
+    caseSeenAt = null,
+    model = null,
+    earSeen = false,
+    left = PodLevel(left.percent, left.charging),
+    right = PodLevel(right.percent, right.charging),
+    case = PodLevel(case.percent, case.charging),
+)
 
 @Composable
 fun rememberMediaPicker(slot: MediaSlot, ratio: Float? = null, onDone: () -> Unit): (video: Boolean) -> Unit {

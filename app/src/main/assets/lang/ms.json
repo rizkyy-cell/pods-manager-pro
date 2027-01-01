@@ -244,7 +244,7 @@
  "Stiker sendiri": "Pelekat sendiri",
  "Earbud kiri": "Earbud kiri",
  "Earbud kanan": "Earbud kanan",
- "Animasi pembuka": "Animasi pembuka",
+ "Animasi pembuka": "Animasi pembukaan",
  "Foto TWS asli": "Foto TWS sebenar",
  "Stiker dipakai": "Pelekat digunakan",
  "Gambar bawaan": "Gambar asal",
@@ -860,5 +860,11 @@
  "Geser ke bawah": "Leret ke bawah",
  "Suara tajam": "Bunyi tajam",
  "Suara orang": "Suara orang",
- "Suara sekitar": "Bunyi sekeliling"
+ "Suara sekitar": "Bunyi sekeliling",
+ "Mode cepat": "Mod pantas",
+ "Mode Game": "Mod permainan",
+ "Mode Musik": "Mod muzik",
+ "Matikan semua efek suara": "Matikan semua kesan bunyi",
+ "Pakai setelan musikmu": "Guna tetapan muzik anda",
+ "Diputar saat aplikasi dibuka": "Dimainkan semasa aplikasi dibuka"
 }

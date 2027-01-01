@@ -84,6 +84,9 @@ fun SettingsTab() {
     }
     Group("Tampilan aplikasi", R.drawable.ic_theme) {
         LinkRow("Bahasa", Languages.name(settings.language) ?: "Ikuti bahasa HP", R.drawable.ic_language) { choosing = true }
+        SwitchRow("Animasi pembuka", "Diputar saat aplikasi dibuka", settings.intro) { value ->
+            Prefs.update { it.copy(intro = value) }
+        }
         Choice("Mode warna", ThemeMode.entries.map { it to it.label }, settings.theme) { value ->
             Prefs.update { it.copy(theme = value) }
         }

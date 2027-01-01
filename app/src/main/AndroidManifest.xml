@@ -191,6 +191,28 @@
         </service>
 
         <service
+            android:name=".system.GameTile"
+            android:exported="true"
+            android:icon="@drawable/ic_game"
+            android:label="@string/label_tile_game"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".system.MusicTile"
+            android:exported="true"
+            android:icon="@drawable/ic_music"
+            android:label="@string/label_tile_music"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".system.NoiseTile"
             android:exported="true"
             android:icon="@drawable/ic_ear"

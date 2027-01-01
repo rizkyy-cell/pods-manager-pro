@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Popup TWS</string>
     <string name="label_tile_ambient">Bunyi latar</string>
     <string name="label_tile_noise">Mod bunyi TWS</string>
+    <string name="label_tile_game">Mod permainan</string>
+    <string name="label_tile_music">Mod muzik</string>
 </resources>

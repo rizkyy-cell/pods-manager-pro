@@ -5,4 +5,6 @@
     <string name="label_tile_popup">ป๊อปอัปหูฟัง</string>
     <string name="label_tile_ambient">เสียงพื้นหลัง</string>
     <string name="label_tile_noise">โหมดเสียงรบกวน</string>
+    <string name="label_tile_game">โหมดเกม</string>
+    <string name="label_tile_music">โหมดเพลง</string>
 </resources>

@@ -5,4 +5,6 @@
     <string name="label_tile_popup">イヤホンのポップアップ</string>
     <string name="label_tile_ambient">環境音</string>
     <string name="label_tile_noise">ノイズモード</string>
+    <string name="label_tile_game">ゲームモード</string>
+    <string name="label_tile_music">音楽モード</string>
 </resources>

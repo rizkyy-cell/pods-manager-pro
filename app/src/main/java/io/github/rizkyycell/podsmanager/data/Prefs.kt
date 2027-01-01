@@ -6,6 +6,9 @@ import android.content.SharedPreferences
 import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.EqCurve
 import io.github.rizkyycell.podsmanager.core.LidMode
+import io.github.rizkyycell.podsmanager.core.ModeState
+import io.github.rizkyycell.podsmanager.core.SoundMode
+import io.github.rizkyycell.podsmanager.core.SoundSetup
 import io.github.rizkyycell.podsmanager.core.NoiseKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -200,6 +203,30 @@ data class Settings(
     val popupTitle: PopupTitle = PopupTitle.TOP,
     val reverb: Reverb = Reverb.OFF,
     val tutorial: Boolean = false,
+    val soundMode: SoundMode = SoundMode.NONE,
+    val soundBackup: String = "",
+    val musicProfile: String = "",
+    val intro: Boolean = true,
+)
+
+private fun Settings.sound() =
+    SoundSetup(equalizer, eqBands, eqName, bassBoost, treble, surround, loudness, balance, reverb.name)
+
+private fun Settings.modes() = ModeState(soundMode, sound(), soundBackup, musicProfile)
+
+private fun Settings.with(state: ModeState): Settings = copy(
+    soundMode = state.mode,
+    soundBackup = state.backup,
+    musicProfile = state.music,
+    equalizer = state.current.equalizer,
+    eqBands = state.current.bands,
+    eqName = state.current.name,
+    bassBoost = state.current.bass,
+    treble = state.current.treble,
+    surround = state.current.surround,
+    loudness = state.current.loudness,
+    balance = state.current.balance,
+    reverb = Reverb.entries.firstOrNull { it.name == state.current.reverb } ?: Reverb.OFF,
 )
 
 object Prefs {
@@ -311,6 +338,10 @@ object Prefs {
             popupTitle = choice("popupTitle", base.popupTitle),
             reverb = choice("reverb", base.reverb),
             tutorial = store.getBoolean("tutorial", base.tutorial),
+            soundMode = choice("soundMode", base.soundMode),
+            soundBackup = store.getString("soundBackup", null) ?: base.soundBackup,
+            musicProfile = store.getString("musicProfile", null) ?: base.musicProfile,
+            intro = store.getBoolean("intro", base.intro),
         )
     }
 
@@ -370,11 +401,25 @@ object Prefs {
         edit.apply()
     }
 
+    fun mode(target: SoundMode) = save(state.value.with(state.value.modes().switch(target)))
+
+    fun toggle(target: SoundMode) = mode(if (state.value.soundMode == target) SoundMode.NONE else target)
+
     fun update(change: (Settings) -> Settings) {
-        val next = change(state.value)
+        val before = state.value
+        val changed = change(before)
+        save(changed.with(before.modes().edited(changed.sound())))
+    }
+
+    private fun save(next: Settings) {
         state.value = next
         store.edit()
             .putBoolean("onboarded", next.onboarded)
+            .putString("soundMode", next.soundMode.name)
+            .putString("soundBackup", next.soundBackup)
+            .putString("musicProfile", next.musicProfile)
+            .putBoolean("intro", next.intro)
+            .putString("eqName", next.eqName)
             .putString("language", next.language)
             .putBoolean("saver", next.saver)
             .putString("lidMode", next.lidMode.name)

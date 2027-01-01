@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.SoundMode
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Exposure
 import io.github.rizkyycell.podsmanager.data.Languages
@@ -31,6 +32,7 @@ import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
 import io.github.rizkyycell.podsmanager.service.AmbientPlayer
+import io.github.rizkyycell.podsmanager.service.LiveListen
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -42,6 +44,15 @@ fun SoundTab() {
     val ambient by AmbientPlayer.playing.collectAsStateWithLifecycle()
     PageTitle("Suara", R.drawable.ic_sound, "Equalizer, suara latar, dan pendengaran")
     PlayerCard()
+    Group("Mode cepat", R.drawable.ic_spark) {
+        SwitchRow("Mode Game", "Matikan semua efek suara", settings.soundMode == SoundMode.GAME, R.drawable.ic_game) {
+            Prefs.toggle(SoundMode.GAME)
+            if (Prefs.settings.value.soundMode == SoundMode.GAME) LiveListen.stop()
+        }
+        SwitchRow("Mode Musik", "Pakai setelan musikmu", settings.soundMode == SoundMode.MUSIC, R.drawable.ic_music) {
+            Prefs.toggle(SoundMode.MUSIC)
+        }
+    }
     Group("Efek suara", R.drawable.ic_eq) {
         LinkRow("Equalizer", if (settings.equalizer) tr("Aktif") + " · " + tr(settings.eqName) else "Mati", R.drawable.ic_eq) {
             navigator.open(Page.EQUALIZER)

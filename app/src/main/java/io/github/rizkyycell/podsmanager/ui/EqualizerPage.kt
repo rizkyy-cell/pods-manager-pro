@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -232,7 +235,8 @@ private fun Band(frequency: Int, gain: Int, modifier: Modifier, onChange: (Int) 
     var drag by remember { mutableStateOf<Float?>(null) }
     val change by rememberUpdatedState(onChange)
     val current by rememberUpdatedState(gain)
-    val shown by animateFloatAsState(gain.toFloat(), label = "band")
+    LaunchedEffect(gain) { drag = null }
+    val shown by animateFloatAsState(drag ?: gain.toFloat(), if (drag != null) snap() else spring(), label = "band")
     val value = drag ?: shown
     val name = if (frequency >= 1_000) "${frequency / 1_000}k" else "$frequency"
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -250,20 +254,31 @@ private fun Band(frequency: Int, gain: Int, modifier: Modifier, onChange: (Int) 
                     }
                 }
                 .pointerInput(Unit) {
-                    fun level(y: Float) = (limit - y / size.height * limit * 2).coerceIn(-limit.toFloat(), limit.toFloat())
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val thumb = size.height * (0.5f - current / (limit * 2f))
                         if (abs(down.position.y - thumb) > 30.dp.toPx()) return@awaitEachGesture
                         val first = awaitVerticalTouchSlopOrCancellation(down.id) { event, _ -> event.consume() }
                             ?: return@awaitEachGesture
-                        drag = level(first.position.y)
-                        verticalDrag(first.id) {
-                            it.consume()
-                            drag = level(it.position.y)
+                        var level = current.toFloat()
+                        var last = down.position.y
+                        fun move(y: Float) {
+                            level = (level - (y - last) / size.height * limit * 2).coerceIn(-limit.toFloat(), limit.toFloat())
+                            last = y
+                            drag = level
                         }
-                        drag?.let { change(it.roundToInt()) }
-                        drag = null
+                        move(first.position.y)
+                        val finished = verticalDrag(first.id) {
+                            it.consume()
+                            move(it.position.y)
+                        }
+                        val result = level.roundToInt()
+                        if (!finished || result == current) {
+                            drag = null
+                        } else {
+                            drag = result.toFloat()
+                            change(result)
+                        }
                     }
                 }
                 .pointerInput(Unit) {
@@ -292,6 +307,7 @@ private fun Knob(name: String, value: Int, onChange: (Int) -> Unit) {
     var start by remember { mutableFloatStateOf(0f) }
     val current by rememberUpdatedState(value)
     val change by rememberUpdatedState(onChange)
+    LaunchedEffect(value) { drag = null }
     val shown = drag ?: value.toFloat()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -312,8 +328,15 @@ private fun Knob(name: String, value: Int, onChange: (Int) -> Unit) {
                             drag = start
                         },
                         onDragEnd = {
-                            drag?.let { change((it / 5).roundToInt() * 5) }
-                            drag = null
+                            drag?.let {
+                                val result = (it / 5).roundToInt() * 5
+                                if (result == current) {
+                                    drag = null
+                                } else {
+                                    drag = result.toFloat()
+                                    change(result)
+                                }
+                            }
                         },
                         onDragCancel = { drag = null },
                     ) { event, amount ->

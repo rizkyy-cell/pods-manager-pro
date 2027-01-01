@@ -17,11 +17,14 @@ import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.MainActivity
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.NoiseMode
+import io.github.rizkyycell.podsmanager.core.SoundMode
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.PodsRepository
+import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.service.AmbientPlayer
 import io.github.rizkyycell.podsmanager.service.DirectLink
 import io.github.rizkyycell.podsmanager.service.LinkPhase
+import io.github.rizkyycell.podsmanager.service.LiveListen
 import io.github.rizkyycell.podsmanager.service.PodsService
 
 abstract class PodsTile : TileService() {
@@ -93,10 +96,35 @@ class AmbientTile : PodsTile() {
     }
 }
 
+abstract class ModeTile(private val mode: SoundMode, private val title: String) : PodsTile() {
+    override fun onStartListening() = render()
+
+    override fun onClick() {
+        Prefs.toggle(mode)
+        if (mode == SoundMode.GAME && Prefs.settings.value.soundMode == mode) LiveListen.stop()
+        PodsService.sync(this)
+        render()
+        listOf(GameTile::class.java, MusicTile::class.java).forEach {
+            requestListeningState(this, ComponentName(this, it))
+        }
+    }
+
+    private fun render() {
+        val active = Prefs.settings.value.soundMode == mode
+        show(title, tr(if (active) "Aktif" else "Mati"), active)
+    }
+}
+
+class GameTile : ModeTile(SoundMode.GAME, "Mode Game")
+
+class MusicTile : ModeTile(SoundMode.MUSIC, "Mode Musik")
+
 enum class TileKind(val type: Class<out TileService>, val label: String, @DrawableRes val icon: Int) {
     BATTERY(BatteryTile::class.java, "Baterai TWS", R.drawable.ic_buds),
     POPUP(PopupTile::class.java, "Popup TWS", R.drawable.ic_popup),
     AMBIENT(AmbientTile::class.java, "Suara latar", R.drawable.ic_sound),
+    GAME(GameTile::class.java, "Mode Game", R.drawable.ic_game),
+    MUSIC(MusicTile::class.java, "Mode Musik", R.drawable.ic_music),
 }
 
 object Pin {

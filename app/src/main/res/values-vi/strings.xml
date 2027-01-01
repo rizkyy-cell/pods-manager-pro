@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Popup tai nghe</string>
     <string name="label_tile_ambient">Âm thanh nền</string>
     <string name="label_tile_noise">Chế độ tiếng ồn</string>
+    <string name="label_tile_game">Chế độ trò chơi</string>
+    <string name="label_tile_music">Chế độ nhạc</string>
 </resources>

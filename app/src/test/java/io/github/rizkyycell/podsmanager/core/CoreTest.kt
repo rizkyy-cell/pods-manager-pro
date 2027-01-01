@@ -663,4 +663,44 @@ class CoreTest {
     fun defaultEffectStaysBass() {
         assertEquals("Bass", EqCurve.music[1].name)
     }
+
+    private val setup = SoundSetup(true, List(10) { 3 }, "Pop", 40, 0, 20, 0, 5, "OFF")
+
+    @Test
+    fun gameModeRestoresPreviousSound() {
+        val start = ModeState(SoundMode.NONE, setup, "", "")
+        val game = start.switch(SoundMode.GAME)
+        assertEquals(false, game.current.equalizer)
+        assertEquals(setup, game.switch(SoundMode.NONE).current)
+    }
+
+    @Test
+    fun switchingModesKeepsTheOriginalSound() {
+        val off = setup.copy(equalizer = false)
+        val end = ModeState(SoundMode.NONE, off, "", "").switch(SoundMode.GAME).switch(SoundMode.MUSIC)
+        assertEquals(true, end.current.equalizer)
+        assertEquals(off, end.switch(SoundMode.NONE).current)
+    }
+
+    @Test
+    fun editsInMusicModeStayInMusicProfile() {
+        val off = setup.copy(equalizer = false)
+        val music = ModeState(SoundMode.NONE, off, "", "").switch(SoundMode.MUSIC)
+        val edited = music.edited(music.current.copy(bass = 70))
+        val again = edited.switch(SoundMode.NONE)
+        assertEquals(off, again.current)
+        assertEquals(70, again.switch(SoundMode.MUSIC).current.bass)
+    }
+
+    @Test
+    fun editingSoundEndsGameMode() {
+        val game = ModeState(SoundMode.NONE, setup, "", "").switch(SoundMode.GAME)
+        assertEquals(SoundMode.NONE, game.edited(game.current.copy(equalizer = true, bass = 10)).mode)
+    }
+
+    @Test
+    fun headroomFollowsTheBoost() {
+        assertEquals(0f, Headroom.decibels(List(10) { -2 }, 0), 0.001f)
+        assertEquals(6.9f, Headroom.decibels(List(10) { 9 }, 80), 0.001f)
+    }
 }

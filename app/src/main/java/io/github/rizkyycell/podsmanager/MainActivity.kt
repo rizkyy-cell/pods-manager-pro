@@ -1,5 +1,6 @@
 package io.github.rizkyycell.podsmanager
 
+import android.animation.ValueAnimator
 import android.app.ActivityManager
 import android.os.Build
 import android.os.Bundle
@@ -11,6 +12,9 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +25,7 @@ import io.github.rizkyycell.podsmanager.service.ButtonRemap
 import io.github.rizkyycell.podsmanager.service.PodsService
 import io.github.rizkyycell.podsmanager.ui.AppScreen
 import io.github.rizkyycell.podsmanager.ui.AppTheme
+import io.github.rizkyycell.podsmanager.ui.Intro
 import io.github.rizkyycell.podsmanager.ui.Replay
 import io.github.rizkyycell.podsmanager.ui.Welcome
 import io.github.rizkyycell.podsmanager.ui.fadeStart
@@ -30,10 +35,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val opening = savedInstanceState == null && Prefs.settings.value.intro && ValueAnimator.areAnimatorsEnabled()
         setContent {
             val settings by Prefs.settings.collectAsStateWithLifecycle()
             LaunchedEffect(settings.hideRecents) { hideRecents(settings.hideRecents) }
             AppTheme {
+                var intro by rememberSaveable { mutableStateOf(opening) }
                 val again by Replay.welcome.collectAsStateWithLifecycle()
                 val memory = rememberSaveableStateHolder()
                 Crossfade(settings.onboarded && !again, Modifier.fadeStart(), tween(500), "awal") { ready ->
@@ -47,6 +54,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                if (intro) Intro { intro = false }
             }
         }
     }

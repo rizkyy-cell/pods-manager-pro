@@ -244,7 +244,7 @@
  "Stiker sendiri": "Свои стикеры",
  "Earbud kiri": "Левый наушник",
  "Earbud kanan": "Правый наушник",
- "Animasi pembuka": "Заставка",
+ "Animasi pembuka": "Анимация запуска",
  "Foto TWS asli": "Настоящее фото",
  "Stiker dipakai": "Стикер выбран",
  "Gambar bawaan": "Обычная картинка",
@@ -860,5 +860,11 @@
  "Geser ke bawah": "Смахнуть вниз",
  "Suara tajam": "Резкий звук",
  "Suara orang": "Голоса",
- "Suara sekitar": "Окружение"
+ "Suara sekitar": "Окружение",
+ "Mode cepat": "Быстрые режимы",
+ "Mode Game": "Игровой режим",
+ "Mode Musik": "Режим музыки",
+ "Matikan semua efek suara": "Отключить все звуковые эффекты",
+ "Pakai setelan musikmu": "Ваши настройки для музыки",
+ "Diputar saat aplikasi dibuka": "Показывается при открытии"
 }

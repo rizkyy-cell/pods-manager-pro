@@ -244,7 +244,7 @@
  "Stiker sendiri": "Sariling sticker",
  "Earbud kiri": "Kaliwang earbud",
  "Earbud kanan": "Kanang earbud",
- "Animasi pembuka": "Pambungad na animation",
+ "Animasi pembuka": "Panimulang animation",
  "Foto TWS asli": "Totoong litrato",
  "Stiker dipakai": "Gamit ang sticker",
  "Gambar bawaan": "Handang larawan",
@@ -860,5 +860,11 @@
  "Geser ke bawah": "I-slide pababa",
  "Suara tajam": "Matalas na tunog",
  "Suara orang": "Boses ng tao",
- "Suara sekitar": "Paligid"
+ "Suara sekitar": "Paligid",
+ "Mode cepat": "Mabilisang mode",
+ "Mode Game": "Game mode",
+ "Mode Musik": "Music mode",
+ "Matikan semua efek suara": "Patayin ang lahat ng sound effect",
+ "Pakai setelan musikmu": "Gamitin ang setting mo sa musika",
+ "Diputar saat aplikasi dibuka": "Lumalabas pagbukas ng app"
 }

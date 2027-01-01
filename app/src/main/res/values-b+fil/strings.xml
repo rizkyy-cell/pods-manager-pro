@@ -5,4 +5,6 @@
     <string name="label_tile_popup">Popup ng earbuds</string>
     <string name="label_tile_ambient">Tunog sa likod</string>
     <string name="label_tile_noise">Mode ng ingay</string>
+    <string name="label_tile_game">Game mode</string>
+    <string name="label_tile_music">Music mode</string>
 </resources>

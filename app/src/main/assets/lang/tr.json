@@ -860,5 +860,11 @@
  "Geser ke bawah": "Aşağı kaydır",
  "Suara tajam": "Keskin ses",
  "Suara orang": "İnsan sesi",
- "Suara sekitar": "Çevre sesi"
+ "Suara sekitar": "Çevre sesi",
+ "Mode cepat": "Hızlı modlar",
+ "Mode Game": "Oyun modu",
+ "Mode Musik": "Müzik modu",
+ "Matikan semua efek suara": "Tüm ses efektlerini kapat",
+ "Pakai setelan musikmu": "Müzik ayarlarını kullan",
+ "Diputar saat aplikasi dibuka": "Uygulama açılınca oynatılır"
 }

@@ -5,4 +5,6 @@
     <string name="label_tile_popup">이어폰 팝업</string>
     <string name="label_tile_ambient">배경음</string>
     <string name="label_tile_noise">소음 모드</string>
+    <string name="label_tile_game">게임 모드</string>
+    <string name="label_tile_music">음악 모드</string>
 </resources>

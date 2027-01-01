@@ -244,7 +244,7 @@
  "Stiker sendiri": "Vos stickers",
  "Earbud kiri": "Écouteur gauche",
  "Earbud kanan": "Écouteur droit",
- "Animasi pembuka": "Animation d'ouverture",
+ "Animasi pembuka": "Animation d’ouverture",
  "Foto TWS asli": "Vraie photo",
  "Stiker dipakai": "Sticker utilisé",
  "Gambar bawaan": "Image incluse",
@@ -860,5 +860,11 @@
  "Geser ke bawah": "Glisser vers le bas",
  "Suara tajam": "Son net",
  "Suara orang": "Voix",
- "Suara sekitar": "Alentours"
+ "Suara sekitar": "Alentours",
+ "Mode cepat": "Modes rapides",
+ "Mode Game": "Mode jeu",
+ "Mode Musik": "Mode musique",
+ "Matikan semua efek suara": "Désactiver tous les effets",
+ "Pakai setelan musikmu": "Utiliser vos réglages musique",
+ "Diputar saat aplikasi dibuka": "S’affiche à l’ouverture de l’appli"
 }

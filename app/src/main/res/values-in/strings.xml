@@ -10,4 +10,6 @@
     <string name="label_tile_popup">Popup TWS</string>
     <string name="label_tile_ambient">Suara latar</string>
     <string name="label_tile_noise">Mode suara TWS</string>
+    <string name="label_tile_game">Mode Game</string>
+    <string name="label_tile_music">Mode Musik</string>
 </resources>

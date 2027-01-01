@@ -5,4 +5,6 @@
     <string name="label_tile_popup">ईयरबड पॉपअप</string>
     <string name="label_tile_ambient">बैकग्राउंड ध्वनि</string>
     <string name="label_tile_noise">नॉइज मोड</string>
+    <string name="label_tile_game">गेम मोड</string>
+    <string name="label_tile_music">म्यूज़िक मोड</string>
 </resources>
