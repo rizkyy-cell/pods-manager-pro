@@ -4,10 +4,10 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +31,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -196,6 +198,7 @@ private fun Item(tab: Tab, active: Boolean, enabled: Boolean, modifier: Modifier
     val labelSize = with(density) { 11.dp.toSp() }
     val tint by animateColorAsState(if (active) palette.text else palette.muted, label = "warna")
     val scale by animateFloatAsState(if (active) 1.14f else 1f, spring(dampingRatio = 0.45f), label = "ikon")
+    var text by remember { mutableIntStateOf(0) }
     Column(
         modifier
             .height(Dock.BAR.dp)
@@ -208,7 +211,7 @@ private fun Item(tab: Tab, active: Boolean, enabled: Boolean, modifier: Modifier
             painterResource(tab.icon),
             null,
             Modifier.size(22.dp).graphicsLayer {
-                translationY = (1f - shown()) * 7.dp.toPx()
+                translationY = (1f - shown()) * text / 2f
                 scaleX = scale
                 scaleY = scale
             },
@@ -220,7 +223,7 @@ private fun Item(tab: Tab, active: Boolean, enabled: Boolean, modifier: Modifier
             fontSize = labelSize,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.graphicsLayer { alpha = shown() },
+            modifier = Modifier.onSizeChanged { text = it.height }.graphicsLayer { alpha = shown() },
         )
     }
 }

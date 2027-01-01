@@ -62,9 +62,9 @@ private fun Lens(shader: RuntimeShader, layer: GraphicsLayer, shapes: () -> Shap
                 shader.setFloatUniform("unit", density)
                 shader.color("tone", palette.bar)
                 shader.color("ink", palette.solid)
-                shader.setFloatUniform("cover", if (palette.dark) 0.5f else 0.46f)
-                shader.setFloatUniform("shine", if (palette.dark) 0.42f else 0.7f)
-                shader.setFloatUniform("shade", if (palette.dark) 0.34f else 0.16f)
+                shader.setFloatUniform("cover", if (palette.dark) 0.48f else 0.42f)
+                shader.setFloatUniform("shine", if (palette.dark) 0.5f else 0.4f)
+                shader.setFloatUniform("shade", if (palette.dark) 0.36f else 0.2f)
                 val soft = BLUR.dp.toPx()
                 renderEffect = RenderEffect.createChainEffect(
                     RenderEffect.createRuntimeShaderEffect(shader, "page"),
@@ -88,7 +88,7 @@ private fun Frost(layer: GraphicsLayer, blur: Boolean, shapes: () -> Shapes) {
             }
             if (blur) clipPath(outline) { this@drawWithContent.drawContent() }
             drawPath(outline, palette.bar.copy(alpha = if (blur) 0.55f else 0.96f))
-            drawPath(outline, palette.line, style = Stroke(1.dp.toPx()))
+            drawPath(outline, if (palette.dark) palette.line else palette.divider, style = Stroke(1.dp.toPx()))
             val bead = round(now.bead)
             val corner = bead.topLeftCornerRadius
             val start = Offset(bead.left, bead.top)
@@ -130,7 +130,7 @@ private fun RuntimeShader.blob(name: String, blob: Blob) = setFloatUniform(name,
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun RuntimeShader.color(name: String, color: Color) = setFloatUniform(name, color.red, color.green, color.blue)
 
-private const val BLUR = 5f
+private const val BLUR = 7f
 
 private const val LENS = """
 uniform shader page;

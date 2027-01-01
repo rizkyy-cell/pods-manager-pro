@@ -158,7 +158,7 @@ fun AppScreen() {
             private val track = FoldTrack(step)
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                track.move(consumed.y)?.let { folded = it }
+                if (Seek.target == null) track.move(consumed.y)?.let { folded = it }
                 return Offset.Zero
             }
         }
