@@ -975,5 +975,6 @@
  "Cermin dari gambar yang sudah ada": "กลับด้านจากภาพที่มี",
  "Buat": "สร้าง",
  "Latar foto dihapus dan dipotong otomatis. Dipakai di Beranda dan popup.": "ลบพื้นหลังและครอปอัตโนมัติ ใช้ในหน้าแรกและป๊อปอัป",
- "Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.": "ใช้กับวิดเจ็ตที่เปิดตัวเลือกนี้ ลบพื้นหลังอัตโนมัติ"
+ "Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.": "ใช้กับวิดเจ็ตที่เปิดตัวเลือกนี้ ลบพื้นหลังอัตโนมัติ",
+ "Memakai cara sederhana. Kalau kurang rapi, tekan Hapus latar lagi nanti.": "ใช้วิธีแบบง่าย ถ้ายังไม่เรียบร้อย กดลบพื้นหลังอีกครั้งภายหลัง"
 }

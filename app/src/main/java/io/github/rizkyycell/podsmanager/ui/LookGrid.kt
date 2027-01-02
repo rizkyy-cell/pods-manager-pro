@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,7 +84,7 @@ private fun Tile(look: PodsLook, active: Boolean, color: ArtColor, modifier: Mod
             if (look == PodsLook.AUTO) {
                 Icon(painterResource(R.drawable.ic_automatic), null, Modifier.size(28.dp), palette.text)
             } else {
-                Figure(look.kind ?: DeviceKind.TWS, look, color, 58)
+                Figure(look.kind ?: DeviceKind.TWS, look, color, 60)
             }
         }
         Box(Modifier.heightIn(min = 30.dp), contentAlignment = Alignment.Center) {
@@ -102,9 +104,9 @@ private fun Tile(look: PodsLook, active: Boolean, color: ArtColor, modifier: Mod
 private fun Figure(kind: DeviceKind, look: PodsLook, color: ArtColor, tall: Int) {
     if (kind == DeviceKind.TWS) {
         Physical {
-            Row(horizontalArrangement = Arrangement.spacedBy((tall * 0.02f).dp)) {
-                ArtImage(ArtKind.bud(look), color, Modifier.size((tall * 0.62f).dp, tall.dp))
-                ArtImage(ArtKind.bud(look), color, Modifier.size((tall * 0.62f).dp, tall.dp), mirror = true)
+            Row(Modifier.wrapContentWidth(unbounded = true), horizontalArrangement = Arrangement.spacedBy((tall * -0.24f).dp)) {
+                ArtImage(ArtKind.bud(look), color, Modifier.requiredSize((tall * 0.79f).dp, tall.dp))
+                ArtImage(ArtKind.bud(look), color, Modifier.requiredSize((tall * 0.79f).dp, tall.dp), mirror = true)
             }
         }
     } else {
@@ -119,7 +121,7 @@ fun DeviceBadge(state: PodsState, settings: Settings) {
     Box(
         Modifier.size(50.dp).clip(shape).background(palette.glass).border(1.dp, palette.line, shape),
         contentAlignment = Alignment.Center,
-    ) { Figure(if (state.solo == null) DeviceKind.TWS else state.kind, settings.look, settings.art, 32) }
+    ) { Figure(if (state.solo == null) DeviceKind.TWS else state.kind, settings.look, settings.art, 42) }
 }
 
 @Composable

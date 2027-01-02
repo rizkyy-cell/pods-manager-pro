@@ -21,7 +21,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -129,7 +127,13 @@ fun Studio(photo: Bitmap, ratio: Float, onClose: () -> Unit, onDone: (Bitmap) ->
 
     fun cut() = run("Menghapus latar") {
         val base = sheet.source
-        val clean = withContext(Dispatchers.IO) { Cutter.subject(context, base) } ?: Cutter.plain(base)
+        val smart = withContext(Dispatchers.IO) { Cutter.subject(context, base) }
+        if (smart == null) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, tr("Memakai cara sederhana. Kalau kurang rapi, tekan Hapus latar lagi nanti."), Toast.LENGTH_LONG).show()
+            }
+        }
+        val clean = smart ?: Cutter.plain(base)
         Cutter.fit(listOf(clean, base), ratio)?.let { Sheet(it[0], it[1]) }
     }
     LaunchedEffect(photo) {
@@ -150,6 +154,12 @@ fun Studio(photo: Bitmap, ratio: Float, onClose: () -> Unit, onDone: (Bitmap) ->
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Rapikan gambar"), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (past.isNotEmpty() && busy == null) {
+                    Pill("Batalkan", modifier = Modifier.padding(end = 10.dp)) {
+                        show(past.last())
+                        past = past.dropLast(1)
+                    }
+                }
                 CloseButton(onClose)
             }
             val shape = RoundedCornerShape(22.dp)
@@ -217,22 +227,18 @@ fun Studio(photo: Bitmap, ratio: Float, onClose: () -> Unit, onDone: (Bitmap) ->
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tool("Hapus latar", R.drawable.ic_spark) { cut() }
-                Tool("Crop otomatis", R.drawable.ic_target) { run("Merapikan") { fitted(sheet) } }
-                Tool("Potong", R.drawable.ic_edit) { cropping = true }
-                Tool("Putar", R.drawable.ic_update) { change { turned(it, Matrix().apply { postRotate(90f) }) } }
-                Tool("Cermin", R.drawable.ic_automatic) { change { turned(it, Matrix().apply { postScale(-1f, 1f) }) } }
-                Tool("Gambar asli", R.drawable.ic_image) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tool("Hapus latar", R.drawable.ic_spark, Modifier.weight(1f)) { cut() }
+                Tool("Crop otomatis", R.drawable.ic_target, Modifier.weight(1f)) { run("Merapikan") { fitted(sheet) } }
+                Tool("Potong", R.drawable.ic_cut, Modifier.weight(1f)) { cropping = true }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tool("Putar", R.drawable.ic_turn, Modifier.weight(1f)) { change { turned(it, Matrix().apply { postRotate(90f) }) } }
+                Tool("Cermin", R.drawable.ic_mirror, Modifier.weight(1f)) { change { turned(it, Matrix().apply { postScale(-1f, 1f) }) } }
+                Tool("Gambar asli", R.drawable.ic_image, Modifier.weight(1f)) {
                     keep()
                     light = 0f
                     show(Sheet(photo.copy(Bitmap.Config.ARGB_8888, true), photo))
-                }
-                Tool("Batalkan", R.drawable.ic_back, past.isNotEmpty()) {
-                    past.lastOrNull()?.let {
-                        past = past.dropLast(1)
-                        show(it)
-                    }
                 }
             }
             Choice("Kuas", listOf(false to "Hapus", true to "Pulihkan"), restoring) { restoring = it }
@@ -263,23 +269,21 @@ private fun Labeled(name: String, value: Float, range: ClosedFloatingPointRange<
 }
 
 @Composable
-private fun Tool(name: String, @DrawableRes icon: Int, enabled: Boolean = true, onClick: () -> Unit) {
+private fun Tool(name: String, @DrawableRes icon: Int, modifier: Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier
-            .width(84.dp)
-            .then(if (enabled) Modifier.pressable(onClick) else Modifier)
+        modifier
+            .pressable(onClick)
             .clip(shape)
             .background(palette.glass)
             .border(1.dp, palette.line, shape)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val tint = if (enabled) palette.text else palette.muted.copy(alpha = 0.5f)
-        Icon(painterResource(icon), null, Modifier.size(20.dp), tint)
-        Text(tr(name), color = tint, fontSize = 11.sp, maxLines = 1)
+        Icon(painterResource(icon), null, Modifier.size(20.dp), palette.text)
+        Text(tr(name), color = palette.text, fontSize = 11.sp, maxLines = 1)
     }
 }
 

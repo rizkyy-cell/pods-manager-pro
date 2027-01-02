@@ -975,5 +975,6 @@
  "Cermin dari gambar yang sudah ada": "今ある画像を反転",
  "Buat": "作成",
  "Latar foto dihapus dan dipotong otomatis. Dipakai di Beranda dan popup.": "背景は自動で削除・切り抜きされます。ホームとポップアップで使います。",
- "Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.": "この設定をオンにしたウィジェットで使います。背景は自動で削除されます。"
+ "Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.": "この設定をオンにしたウィジェットで使います。背景は自動で削除されます。",
+ "Memakai cara sederhana. Kalau kurang rapi, tekan Hapus latar lagi nanti.": "簡易方式を使いました。仕上がりが粗い場合は、後でもう一度「背景を削除」を押してください。"
 }

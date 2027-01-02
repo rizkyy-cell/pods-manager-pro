@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 
 object Cutter {
     private const val ANSWER = 30L
-    private const val DOWNLOAD = 45_000L
+    private const val DOWNLOAD = 25_000L
 
     fun clear(image: Bitmap): Boolean = Cutout.clear(pixels(image))
 

@@ -40,12 +40,19 @@ object Cutout {
     fun plain(pixels: IntArray, width: Int, height: Int, reach: Int = 42, step: Int = 14): IntArray {
         val seeds = edges(pixels, width, height)
         val shades = groups(seeds.map { pixels[it] })
+        val slopes = listOf(16, 8, 0).map { shift -> slope(seeds, pixels, width, height, shift) }
+        fun off(index: Int): Int = slopes.withIndex().maxOf { (channel, plane) ->
+            abs(plane.at(index % width, index / width) - (pixels[index] shr 16 - channel * 8 and 255)).roundToInt()
+        }
+        val spread = seeds.map { off(it) }.sorted().let { it[it.size * 8 / 10] }
+        val smooth = spread <= 12
+        val room = maxOf(12, spread * 2)
         val gone = BooleanArray(pixels.size)
         val queue = IntArray(pixels.size)
         var end = 0
-        fun like(color: Int) = shades.any { distance(it, color) < reach }
+        fun like(index: Int) = if (smooth) off(index) < room else shades.any { distance(it, pixels[index]) < reach }
         seeds.forEach { index ->
-            if (!gone[index] && like(pixels[index])) {
+            if (!gone[index] && like(index)) {
                 gone[index] = true
                 queue[end++] = index
             }
@@ -60,7 +67,7 @@ object Cutout {
                 val ny = y + intArrayOf(0, 0, 1, -1)[side]
                 if (nx !in 0 until width || ny !in 0 until height) continue
                 val next = ny * width + nx
-                if (gone[next] || distance(pixels[index], pixels[next]) > step || !like(pixels[next])) continue
+                if (gone[next] || distance(pixels[index], pixels[next]) > step || !like(next)) continue
                 gone[next] = true
                 queue[end++] = next
             }
@@ -76,6 +83,17 @@ object Cutout {
             val alpha = (pixels[index] ushr 24) * (9 - near) / 9
             (alpha shl 24) or (pixels[index] and 0xFFFFFF)
         }
+    }
+
+    private class Plane(val base: Double, val right: Double, val down: Double) {
+        fun at(x: Int, y: Int): Double = base + right * x + down * y
+    }
+
+    private fun slope(seeds: List<Int>, pixels: IntArray, width: Int, height: Int, shift: Int): Plane {
+        fun mean(items: List<Int>) = if (items.isEmpty()) 0.0 else items.sumOf { pixels[it] shr shift and 255 }.toDouble() / items.size
+        val right = (mean(seeds.filter { it % width == width - 1 }) - mean(seeds.filter { it % width == 0 })) / (width - 1).coerceAtLeast(1)
+        val down = (mean(seeds.filter { it / width == height - 1 }) - mean(seeds.filter { it / width == 0 })) / (height - 1).coerceAtLeast(1)
+        return Plane(mean(seeds) - right * (width - 1) / 2 - down * (height - 1) / 2, right, down)
     }
 
     private fun edges(pixels: IntArray, width: Int, height: Int): List<Int> = buildList {

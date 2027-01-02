@@ -911,4 +911,22 @@ class CoreTest {
         assertEquals(1.25f, flat / low.toFloat(), 0.01f)
         assertTrue(flat >= 300)
     }
+
+    @Test
+    fun cutoutKeepsGrayObjectOnShadedBackground() {
+        val width = 120
+        val height = 90
+        val image = IntArray(width * height) { index ->
+            val x = index % width
+            val y = index / width
+            val inside = x in 40..79 && y in 20..69
+            val tone = if (inside) 205 - (y - 20) else 70 + x / 2 + y / 3
+            (255 shl 24) or (tone shl 16) or (tone shl 8) or tone
+        }
+        val clean = Cutout.plain(image, width, height)
+        val kept = (20..69).sumOf { y -> (40..79).count { x -> clean[y * width + x] ushr 24 > 0 } }
+        assertTrue(kept > 50 * 40 * 0.95)
+        assertEquals(0, clean[45 * width + 10] ushr 24)
+        assertEquals(0, clean[80 * width + 110] ushr 24)
+    }
 }

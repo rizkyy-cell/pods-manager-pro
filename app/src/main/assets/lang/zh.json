@@ -975,5 +975,6 @@
  "Cermin dari gambar yang sudah ada": "由已有图片镜像",
  "Buat": "生成",
  "Latar foto dihapus dan dipotong otomatis. Dipakai di Beranda dan popup.": "自动移除背景并裁剪，用于主页和弹窗。",
- "Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.": "用于所有开启此选项的小组件，自动移除背景。"
+ "Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.": "用于所有开启此选项的小组件，自动移除背景。",
+ "Memakai cara sederhana. Kalau kurang rapi, tekan Hapus latar lagi nanti.": "已使用简单方式。如果不够干净，请稍后再点移除背景。"
 }
