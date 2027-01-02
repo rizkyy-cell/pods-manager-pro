@@ -29,7 +29,7 @@ object EarTest {
         TYPE_BLE_HEADSET,
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
         AudioDeviceInfo.TYPE_WIRED_HEADSET,
-        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_USB_HEADSET, 2,
     )
     private const val SWEEP = 8.0
     private const val LOW = 50.0

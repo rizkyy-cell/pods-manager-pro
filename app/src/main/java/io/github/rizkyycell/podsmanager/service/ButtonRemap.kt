@@ -31,7 +31,7 @@ class ButtonRemap(private val context: Context, private val onAction: (ButtonAct
 
     fun update(settings: Settings, connected: Boolean, music: Boolean) {
         val mapped = settings.buttonsOn && ButtonMap.changed(ButtonMap.decode(settings.buttonMap))
-        val wanted = connected && (testing.value || (mapped && music && MediaHub.now.value != null))
+        val wanted = (testing.value || (mapped && music && MediaHub.now.value != null))
         if (wanted) open() else close()
     }
 

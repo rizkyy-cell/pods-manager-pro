@@ -29,7 +29,7 @@ object MicTest {
     private const val RATE = 16_000
     private const val SECONDS = 6
     private const val TYPE_BLE_HEADSET = 26
-    private val types = listOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, TYPE_BLE_HEADSET)
+    private val types = listOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, TYPE_BLE_HEADSET, 2, 15)
     private val current = MutableStateFlow(MicState())
     val state: StateFlow<MicState> = current.asStateFlow()
     private var voice = ShortArray(0)

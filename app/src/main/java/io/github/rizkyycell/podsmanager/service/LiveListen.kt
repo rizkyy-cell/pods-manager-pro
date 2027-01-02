@@ -44,7 +44,7 @@ object LiveListen {
         stop()
         val audio = context.getSystemService(AudioManager::class.java)
         val output = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull {
-            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == TYPE_BLE_HEADSET
+            it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type == TYPE_BLE_HEADSET || it.type == 2
         } ?: return false
         val input = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).firstOrNull {
             it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC

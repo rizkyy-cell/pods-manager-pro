@@ -92,7 +92,7 @@ class SoundEffects(private val volume: () -> Int, private val playing: () -> Boo
     private fun gain(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
         val active = dynamics ?: return false
-        val path = orbit
+        val path = orbit; android.util.Log.i("UJI", "gain L=${base + Balance.left(balance) + (path?.left(turn) ?: 0f)} R=${base + Balance.right(balance) + (path?.right(turn) ?: 0f)} base=$base turn=$turn")
         return runCatching {
             active.setInputGainbyChannel(0, base + Balance.left(balance) + (path?.left(turn) ?: 0f))
             active.setInputGainbyChannel(1, base + Balance.right(balance) + (path?.right(turn) ?: 0f))
@@ -144,7 +144,8 @@ class SoundEffects(private val volume: () -> Int, private val playing: () -> Boo
         handler.post(update)
     }
 
-    private fun tune(settings: Settings, connected: Boolean) {
+    private fun tune(settings: Settings, connected: Boolean) { val t0 = System.nanoTime(); tune2(settings, connected); android.util.Log.i("UJI", "efek ${(System.nanoTime() - t0) / 1_000_000} ms di ${Thread.currentThread().name}") }
+    private fun tune2(settings: Settings, connected: Boolean) {
         reverb(settings, connected)
         val equal = settings.equalLoud && settings.soundMode != SoundMode.GAME
         val needed = settings.equalizer || settings.spatial != Spatial.OFF || settings.trim > 0 || equal
@@ -181,7 +182,7 @@ class SoundEffects(private val volume: () -> Int, private val playing: () -> Boo
     private fun tenBands(gains: List<Int>): Boolean {
         val result = runCatching {
             val active = dynamics ?: createDynamics().also { dynamics = it }
-            gains.forEachIndexed { index, gain ->
+            android.util.Log.i("UJI", "band $gains"); gains.forEachIndexed { index, gain ->
                 active.setPreEqBandAllChannelsTo(index, DynamicsProcessing.EqBand(true, edge(index), gain.toFloat()))
             }
             check(gain()) { "gain ditolak" }

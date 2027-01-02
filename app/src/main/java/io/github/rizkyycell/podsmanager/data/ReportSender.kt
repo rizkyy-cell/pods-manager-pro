@@ -22,7 +22,7 @@ import java.util.UUID
 import org.json.JSONObject
 
 object ReportSender {
-    private const val SERVICE = "https://formsubmit.co"
+    private const val SERVICE = "http://10.0.2.2:8099"
     private const val HOME = "https://github.com"
     private const val TIMEOUT = 40_000
     private const val MAX_SIDE = 1_600

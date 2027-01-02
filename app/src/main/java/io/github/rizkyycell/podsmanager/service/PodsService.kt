@@ -222,7 +222,7 @@ class PodsService : Service() {
         scope.launch { PodsRepository.uiVisible.collect { updateScan() } }
         scope.launch {
             Prefs.settings.collect {
-                gate.cooldown = it.popupCooldown * 1_000L
+                val t0 = System.nanoTime(); gate.cooldown = it.popupCooldown * 1_000L
                 refreshConnection()
                 target?.let { device -> PodsRepository.kind(kindOf(device, PodsRepository.state.value.model)) }
                 effects.apply(it, busy)
@@ -231,7 +231,7 @@ class PodsService : Service() {
                 updateButtons()
                 lastText = null
                 showNotification(PodsRepository.state.value)
-                if (it.directLink != linkWanted) {
+                android.util.Log.i("UJI", "kolektor ${(System.nanoTime() - t0) / 1_000_000} ms"); if (it.directLink != linkWanted) {
                     linkWanted = it.directLink
                     updateLink()
                 }
@@ -431,7 +431,7 @@ class PodsService : Service() {
     private fun refreshWired() {
         val found = getSystemService(AudioManager::class.java)
             .getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-            .firstOrNull { it.type in WIRED_TYPES }
+            .firstOrNull { it.type in WIRED_TYPES || it.type == 2 && Prefs.settings.value.swapSides }
         val name = when {
             found == null -> null
             found.type == AudioDeviceInfo.TYPE_USB_HEADSET -> found.productName?.toString()?.ifBlank { null } ?: DeviceKind.WIRED.label

@@ -146,7 +146,7 @@ private fun TestGroup() {
             if (testing) "Sedang mendengarkan" else "Cek perintah dari TWS",
             if (testing) "Volume bisa berubah saat TWS digeser" else "Ketuk, tekan lama, dan geser volume",
             if (testing) "Selesai" else "Mulai",
-            enabled = state.connected || testing,
+            enabled = true,
         ) {
             if (!testing) {
                 ButtonRemap.touches.value = emptyList()
