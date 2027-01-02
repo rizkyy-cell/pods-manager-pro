@@ -292,9 +292,10 @@ half4 main(float2 p) {
     float bend = (1.0 - sqrt(max(1.0 - depth * depth, 0.0))) * 14.0 * unit * press;
     float3 rgb = float3(page.eval(p - side * bend).rgb);
     if (bend > 0.3) {
-        float split = bend * 0.45;
-        rgb.r = page.eval(p - side * (bend + split)).r;
-        rgb.b = page.eval(p - side * (bend - split)).b;
+        float2 place = (p - bead.xy) / bead.zw;
+        float split = bend * clamp(abs(place.x * place.y) * 1.4, 0.0, 0.7);
+        rgb.r = 0.5 * (page.eval(p - side * (bend + split)).r + page.eval(p - side * (bend + split * 0.5)).r);
+        rgb.b = 0.5 * (page.eval(p - side * (bend - split)).b + page.eval(p - side * (bend - split * 0.5)).b);
     }
     rgb = mix(rgb, ink, 0.1 * (1.0 - press));
     rgb *= 1.0 - press * (0.03 + 0.16 * smoothstep(-8.0 * unit, 0.0, edge));
