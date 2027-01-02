@@ -372,7 +372,7 @@ private fun OwnPictures() {
             Prefs.update { it.copy(mediaVersion = it.mediaVersion + 1) }
             BatteryWidget.refresh(context)
         }
-        val picker = rememberMediaPicker(slot, onDone = bump)
+        val picker = rememberMediaPicker(slot, if (slot == MediaSlot.WIDGET_CASE) 1.25f else 0.79f, true, bump)
         ActionRow(title, if (used) "Gambar sendiri" else "Gambar bawaan", if (used) "Hapus" else "Pilih") {
             if (used) {
                 MediaFiles.remove(context, slot)
@@ -382,7 +382,7 @@ private fun OwnPictures() {
             }
         }
     }
-    Note("Dipakai semua widget yang menyalakan pilihan ini. PNG transparan paling bagus.")
+    Note("Dipakai semua widget yang menyalakan pilihan ini. Latar foto dihapus otomatis.")
 }
 
 @Composable

@@ -12,34 +12,71 @@ import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.core.DeviceKind
 import io.github.rizkyycell.podsmanager.core.PodsLook
 import io.github.rizkyycell.podsmanager.data.ArtColor
+import io.github.rizkyycell.podsmanager.data.PodsRepository
 
 enum class ArtKind(val white: Int, val black: Int, val frames: Int, val columns: Int) {
     BUD(R.drawable.art_bud_white, R.drawable.art_bud_black, 1, 1),
-    CASE(R.drawable.art_case_white, R.drawable.art_case_black, 1, 1),
-    LID(R.drawable.art_lid_white, R.drawable.art_lid_black, 8, 4),
-    SPIN_BUD(R.drawable.art_spin_bud_white, R.drawable.art_spin_bud_black, 24, 6),
-    SPIN_CASE(R.drawable.art_spin_case_white, R.drawable.art_spin_case_black, 24, 6),
+    MINI(R.drawable.art_mini_white, R.drawable.art_mini_black, 1, 1),
     OPEN(R.drawable.art_open_white, R.drawable.art_open_black, 1, 1),
-    SPIN_OPEN(R.drawable.art_spin_open_white, R.drawable.art_spin_open_black, 24, 6),
+    STICK(R.drawable.art_stick_white, R.drawable.art_stick_black, 1, 1),
+    ROUND(R.drawable.art_round_white, R.drawable.art_round_black, 1, 1),
+    CASE(R.drawable.art_case_white, R.drawable.art_case_black, 1, 1),
+    PEBBLE(R.drawable.art_pebble_white, R.drawable.art_pebble_black, 1, 1),
     HEADPHONE(R.drawable.art_headphone_white, R.drawable.art_headphone_black, 1, 1),
     WIRED(R.drawable.art_wired_white, R.drawable.art_wired_black, 1, 1),
+    NECK(R.drawable.art_neck_white, R.drawable.art_neck_black, 1, 1),
+    LID(R.drawable.art_lid_white, R.drawable.art_lid_black, 8, 4),
+    LID_PEBBLE(R.drawable.art_lid_pebble_white, R.drawable.art_lid_pebble_black, 8, 4),
+    SPIN_BUD(R.drawable.art_spin_bud_white, R.drawable.art_spin_bud_black, 24, 6),
+    SPIN_MINI(R.drawable.art_spin_mini_white, R.drawable.art_spin_mini_black, 24, 6),
+    SPIN_OPEN(R.drawable.art_spin_open_white, R.drawable.art_spin_open_black, 24, 6),
+    SPIN_STICK(R.drawable.art_spin_stick_white, R.drawable.art_spin_stick_black, 24, 6),
+    SPIN_ROUND(R.drawable.art_spin_round_white, R.drawable.art_spin_round_black, 24, 6),
+    SPIN_CASE(R.drawable.art_spin_case_white, R.drawable.art_spin_case_black, 24, 6),
+    SPIN_PEBBLE(R.drawable.art_spin_pebble_white, R.drawable.art_spin_pebble_black, 24, 6),
     ;
 
     companion object {
-        fun bud(look: PodsLook): ArtKind = if (look == PodsLook.OPEN) OPEN else BUD
+        private fun real(look: PodsLook): PodsLook = look.real(PodsRepository.state.value.deviceName)
 
-        fun spinBud(look: PodsLook): ArtKind = if (look == PodsLook.OPEN) SPIN_OPEN else SPIN_BUD
+        fun bud(look: PodsLook): ArtKind = when (real(look)) {
+            PodsLook.MINI -> MINI
+            PodsLook.OPEN -> OPEN
+            PodsLook.STICK -> STICK
+            PodsLook.ROUND -> ROUND
+            else -> BUD
+        }
 
-        fun of(kind: DeviceKind): ArtKind = when (kind) {
-            DeviceKind.TWS -> CASE
+        fun spinBud(look: PodsLook): ArtKind = when (bud(look)) {
+            MINI -> SPIN_MINI
+            OPEN -> SPIN_OPEN
+            STICK -> SPIN_STICK
+            ROUND -> SPIN_ROUND
+            else -> SPIN_BUD
+        }
+
+        private fun small(look: PodsLook): Boolean = real(look).let { it == PodsLook.ROUND || it == PodsLook.STICK }
+
+        fun case(look: PodsLook): ArtKind = if (small(look)) PEBBLE else CASE
+
+        fun spinCase(look: PodsLook): ArtKind = if (small(look)) SPIN_PEBBLE else SPIN_CASE
+
+        fun lid(look: PodsLook): ArtKind = if (small(look)) LID_PEBBLE else LID
+
+        fun of(kind: DeviceKind, look: PodsLook): ArtKind = when (kind) {
+            DeviceKind.TWS -> case(look)
             DeviceKind.HEADPHONE -> HEADPHONE
-            DeviceKind.HEADSET, DeviceKind.WIRED -> WIRED
+            DeviceKind.HEADSET -> NECK
+            DeviceKind.WIRED -> WIRED
         }
     }
 }
 
 object Art {
-    private val cache = LruCache<Int, Bitmap>(6)
+    private const val CACHE_KB = 24 * 1024
+    private val cache = object : LruCache<Int, Bitmap>(CACHE_KB) {
+        override fun sizeOf(key: Int, value: Bitmap): Int = value.allocationByteCount / 1024
+    }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun sheet(context: Context, kind: ArtKind, color: ArtColor): Bitmap {

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import io.github.rizkyycell.podsmanager.data.Prefs
 import io.github.rizkyycell.podsmanager.data.Settings
 import io.github.rizkyycell.podsmanager.data.ThemeStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -238,11 +240,8 @@ private fun ThemeEditor(settings: Settings) {
         }
         PhotoRow(settings, bump)
     }
-    Group("Stiker sendiri", R.drawable.ic_spark) {
-        StickerRow("Earbud kiri", MediaSlot.STICKER_LEFT, settings, bump)
-        StickerRow("Earbud kanan", MediaSlot.STICKER_RIGHT, settings, bump)
-        StickerRow("Case", MediaSlot.STICKER_CASE, settings, bump)
-        Note("PNG transparan atau GIF paling bagus.")
+    Group("Gambar sendiri", R.drawable.ic_spark) {
+        StickerRows(settings, bump)
     }
     val intro = rememberMediaPicker(MediaSlot.INTRO) { bump { it.copy(introVideo = true) } }
     Group("Animasi pembuka", R.drawable.ic_play) {
@@ -292,11 +291,34 @@ private fun PhotoRow(settings: Settings, bump: ((Settings) -> Settings) -> Unit)
 }
 
 @Composable
+fun StickerRows(settings: Settings, bump: ((Settings) -> Settings) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val left = MediaSlot.STICKER_LEFT
+    val right = MediaSlot.STICKER_RIGHT
+    StickerRow("Earbud kiri", left, settings, bump)
+    StickerRow("Earbud kanan", right, settings, bump)
+    val hasLeft = left.name in settings.stickers
+    Reveal(hasLeft != right.name in settings.stickers) {
+        ActionRow("Buat sisi satunya", "Cermin dari gambar yang sudah ada", "Buat") {
+            val from = if (hasLeft) left else right
+            val to = if (hasLeft) right else left
+            scope.launch {
+                val made = withContext(Dispatchers.IO) { MediaFiles.mirror(context, from, to) }
+                if (made) bump { it.copy(stickers = it.stickers + to.name) }
+            }
+        }
+    }
+    StickerRow("Case", MediaSlot.STICKER_CASE, settings, bump)
+    Note("Latar foto dihapus dan dipotong otomatis. Dipakai di Beranda dan popup.")
+}
+
+@Composable
 private fun StickerRow(title: String, slot: MediaSlot, settings: Settings, bump: ((Settings) -> Settings) -> Unit) {
     val context = LocalContext.current
     val used = slot.name in settings.stickers
-    val picker = rememberMediaPicker(slot) { bump { it.copy(stickers = it.stickers + slot.name) } }
-    ActionRow(title, if (used) "Stiker dipakai" else "Gambar bawaan", if (used) "Hapus" else "Pilih") {
+    val picker = rememberMediaPicker(slot, if (slot == MediaSlot.STICKER_CASE) 1.25f else 0.79f, true) { bump { it.copy(stickers = it.stickers + slot.name) } }
+    ActionRow(title, if (used) "Gambar sendiri" else "Gambar bawaan", if (used) "Hapus" else "Pilih") {
         if (used) {
             MediaFiles.remove(context, slot)
             bump { it.copy(stickers = it.stickers - slot.name) }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -98,6 +99,12 @@ object MediaFiles {
             temp.delete()
         }
     }
+
+    fun mirror(context: Context, from: MediaSlot, to: MediaSlot): Boolean = runCatching {
+        val image = bitmap(file(context, from), 1_000)!!
+        val flip = Matrix().apply { postScale(-1f, 1f) }
+        store(context, Bitmap.createBitmap(image, 0, 0, image.width, image.height, flip, true), file(context, to))
+    }.isSuccess
 
     fun photo(context: Context, uri: Uri, maxSide: Int = 1_600): Bitmap? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

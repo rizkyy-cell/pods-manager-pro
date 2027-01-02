@@ -27,6 +27,7 @@ import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.art.BatteryPaint
 import io.github.rizkyycell.podsmanager.core.BatteryTone
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.PodsLook
 import io.github.rizkyycell.podsmanager.core.batteryTone
 import io.github.rizkyycell.podsmanager.data.ArtColor
 
@@ -42,12 +43,13 @@ fun ArtImage(kind: ArtKind, color: ArtColor, modifier: Modifier = Modifier, mirr
 }
 
 @Composable
-fun OpeningCase(color: ArtColor, open: Boolean, modifier: Modifier = Modifier) {
+fun OpeningCase(color: ArtColor, look: PodsLook, open: Boolean, modifier: Modifier = Modifier) {
+    val kind = ArtKind.lid(look)
     val progress = remember { Animatable(0f) }
     LaunchedEffect(open) {
         progress.animateTo(if (open) 1f else 0f, tween(700, easing = FastOutSlowInEasing))
     }
-    ArtImage(ArtKind.LID, color, modifier, frame = (progress.value * (ArtKind.LID.frames - 1)).toInt())
+    ArtImage(kind, color, modifier, frame = (progress.value * (kind.frames - 1)).toInt())
 }
 
 @Composable

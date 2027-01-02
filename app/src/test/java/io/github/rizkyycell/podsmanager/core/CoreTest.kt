@@ -769,6 +769,10 @@ class CoreTest {
     @Test
     fun lookNamesDoNotReplaceOwnName() {
         assertEquals("AirPods Pro", PodsLook.name("Punyaku", PodsLook.PRO))
+        assertEquals("Punyaku", PodsLook.name("Punyaku", PodsLook.ROUND))
+        assertEquals("", PodsLook.name("AirPods Max", PodsLook.ROUND))
+        assertEquals(PodsLook.MINI, PodsLook.AUTO.real("MiniBest M8"))
+        assertEquals(PodsLook.OPEN, PodsLook.OPEN.real("MiniBest M8"))
         assertEquals("", PodsLook.name("AirPods Pro", PodsLook.AUTO))
         assertEquals("Punyaku", PodsLook.name("Punyaku", PodsLook.AUTO))
     }
@@ -878,5 +882,33 @@ class CoreTest {
         assertTrue(text.startsWith("--zz\r\nContent-Disposition: form-data; name=\"Detail\"\r\n\r\né\r\n"))
         assertTrue("filename=\"gambar1.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nAB\r\n" in text)
         assertTrue(text.endsWith("--zz--\r\n"))
+    }
+
+    @Test
+    fun cutoutRemovesPlainBackgroundAndKeepsTheObject() {
+        val width = 40
+        val height = 30
+        val image = IntArray(width * height) { index ->
+            val x = index % width
+            val y = index / width
+            if (x in 10..19 && y in 5..24) 0xFF202020.toInt() else (0xFFE0E0E0.toInt() + y % 3)
+        }
+        val clean = Cutout.plain(image, width, height)
+        assertEquals(0, clean[0] ushr 24)
+        assertEquals(255, clean[15 * width + 15] ushr 24)
+        assertEquals(Span(10, 5, 20, 25), Cutout.bounds(clean, width, height))
+        assertEquals(false, Cutout.clear(image))
+        assertEquals(true, Cutout.clear(clean))
+        assertEquals(null, Cutout.bounds(IntArray(9), 3, 3))
+    }
+
+    @Test
+    fun cutoutFrameKeepsRatioAndContent() {
+        val (wide, tall) = Cutout.frame(Span(0, 0, 100, 200), 0.79f)
+        assertEquals(0.79f, wide / tall.toFloat(), 0.01f)
+        assertTrue(tall >= 200 && wide >= 100)
+        val (flat, low) = Cutout.frame(Span(0, 0, 300, 50), 1.25f)
+        assertEquals(1.25f, flat / low.toFloat(), 0.01f)
+        assertTrue(flat >= 300)
     }
 }

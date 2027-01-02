@@ -94,6 +94,8 @@ Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimp
 
 Internet dipakai untuk mengecek dan mengunduh update dari GitHub. Gambar peta diunduh dari OpenStreetMap hanya saat halaman peta dibuka, jadi server peta menerima area yang kamu lihat.
 
+Hapus latar foto berjalan di HP dengan ML Kit dari Google, jadi fotonya tidak dikirim. Modelnya diunduh lewat layanan Google Play, dan ML Kit bisa mengirim data pemakaian teknis ke Google.
+
 Laporan masalah hanya dikirim saat kamu menekan Kirim. Isinya melewati layanan [FormSubmit](https://formsubmit.co) menuju email pengembang: jenis, detail, gambar, serta nama, kontak, dan info HP kalau kamu sertakan.
 
 ## Build sendiri

@@ -1,15 +1,14 @@
-Navigasi kaca yang lebih hidup, pencarian lebih pintar, dan formulir laporan.
+Gambar earbud baru yang lebih detail, pilihan model bergambar, dan alat rapikan foto.
 
 **Baru**
-- Pil menu membesar jadi lensa saat ditahan, melar saat digeser, dan berwarna aksen
-- Formulir laporan di Pengaturan → Laporan masalah: pilih jenis, tulis detail, tambah sampai 4 gambar, lalu kirim langsung ke pengembang
-- Nama pengirim bisa diketik, anonim, atau tanpa nama
-- Pencarian paham persamaan kata dan salah ketik, dalam bahasa Indonesia maupun Inggris
-- Halaman pencarian mengingat 5 yang terakhir dibuka
-
-**Diperbaiki**
-- Pergantian teks dan pilihan di tab Suara, Equalizer, dan Suara 3D sekarang beranimasi
-- Pindah antara Mode Game dan Mode Musik lebih mulus
+- Semua gambar digambar ulang: karet telinga, kisi speaker, garis sambungan, cincin logam, dan pantulan cahaya
+- Pilih model lewat gambar di Pengaturan → Perangkat, termasuk MINIBEST M8 Pro ANC, TWS bertangkai, TWS bulat, dan kalung leher
+- Gambar sendiri dari galeri: latar dihapus dan dipotong otomatis, lalu bisa dirapikan dengan kuas, diputar, dicerminkan, dan diatur kecerahannya
+- Sisi kiri atau kanan bisa dibuat dari cermin sisi satunya
 
 **Berubah**
-- Setelan jadi Pengaturan dengan ikon gerigi, Popup jadi Muncul, dan ikon Cari jadi radar
+- Ikon earbud baru, dan Beranda memakai gambar model yang dipilih
+- Kartu popup ringkas tidak lagi memakai gambar headphone kalau baterai kiri dan kanan terbaca
+
+**Catatan**
+- Hapus latar otomatis memakai ML Kit dari Google dan mengunduh modelnya saat pertama dipakai. Tanpa layanan Google Play, aplikasi memakai cara sederhana yang paling cocok untuk latar polos.

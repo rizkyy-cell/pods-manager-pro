@@ -79,8 +79,9 @@ import kotlinx.coroutines.withContext
 fun HomeTab() {
     val palette = LocalPalette.current
     val state by PodsRepository.state.collectAsStateWithLifecycle()
+    val settings by Prefs.settings.collectAsStateWithLifecycle()
     Row(Modifier.appear(), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(R.drawable.ic_buds, 46)
+        DeviceBadge(state, settings)
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
                 state.shownName ?: tr("Belum ada perangkat"),
@@ -214,13 +215,21 @@ private fun BatteryCard(state: PodsState) {
         ) {
             if (solo == null) {
                 BatteryCell("Kiri", state.left, position(state.left, state.earSeen), Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.bud(settings.look), settings.art, it.graphicsLayer { translationY = lift.value * density })
+                    if (!settings.podsPhoto) {
+                        val moved = it.graphicsLayer { translationY = lift.value * density }
+                        OwnPicture(MediaSlot.STICKER_LEFT, settings, moved) { ArtImage(ArtKind.bud(settings.look), settings.art, moved) }
+                    }
                 }
                 BatteryCell("Kanan", state.right, position(state.right, state.earSeen), Modifier.weight(1f)) {
-                    if (!settings.podsPhoto) ArtImage(ArtKind.bud(settings.look), settings.art, it.graphicsLayer { translationY = -lift.value * density }, mirror = true)
+                    if (!settings.podsPhoto) {
+                        val moved = it.graphicsLayer { translationY = -lift.value * density }
+                        OwnPicture(MediaSlot.STICKER_RIGHT, settings, moved) { ArtImage(ArtKind.bud(settings.look), settings.art, moved, mirror = true) }
+                    }
                 }
                 BatteryCell(caseLabel(state), state.case, casePower(state.case), Modifier.weight(1.3f)) {
-                    if (!settings.podsPhoto) OpeningCase(settings.art, state.connected, it)
+                    if (!settings.podsPhoto) {
+                        OwnPicture(MediaSlot.STICKER_CASE, settings, it) { OpeningCase(settings.art, settings.look, state.connected, it) }
+                    }
                 }
             } else {
                 val note = when {
@@ -232,7 +241,7 @@ private fun BatteryCard(state: PodsState) {
                 }
                 BatteryCell(state.kind.label, solo, note, Modifier.weight(1f), battery = !state.wired) {
                     if (!settings.podsPhoto) {
-                        ArtImage(ArtKind.of(state.kind), settings.art, it.graphicsLayer { translationY = lift.value * density })
+                        ArtImage(ArtKind.of(state.kind, settings.look), settings.art, it.graphicsLayer { translationY = lift.value * density })
                     }
                 }
             }

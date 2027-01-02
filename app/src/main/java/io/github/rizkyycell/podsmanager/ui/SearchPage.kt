@@ -157,7 +157,7 @@ private val catalog: List<Found> = buildList {
             "File sementara" to "cache hapus",
         ),
     )
-    addAll(on(Page.DEVICES, "Model dan gambar" to "airpods pro max", "Nama dan sisi" to "ubah nama rename", "Tukar kiri dan kanan" to "swap terbalik", "Peredam bising (uji coba)" to "anc transparency noise"))
+    addAll(on(Page.DEVICES, "Model dan gambar" to "airpods pro max minibest", "Gambar sendiri" to "foto galeri hapus latar background crop potong kuas png", "Nama dan sisi" to "ubah nama rename", "Tukar kiri dan kanan" to "swap terbalik", "Peredam bising (uji coba)" to "anc transparency noise"))
     addAll(on(Page.BUTTONS, "Ubah fungsi tombol" to "remap next play", "Tes tombol" to "test"))
     addAll(on(Page.CONNECT, "Musik saat tersambung" to "play otomatis", "Bisukan notifikasi" to "jangan ganggu dnd", "Bacakan baterai" to "voice"))
     addAll(on(Page.EQUALIZER, "Penguat" to "bass boost virtualizer volume booster keras", "Reverb" to "gema ruangan", "Simpan efek ini" to "preset", "Pustaka efek" to "library impor"))

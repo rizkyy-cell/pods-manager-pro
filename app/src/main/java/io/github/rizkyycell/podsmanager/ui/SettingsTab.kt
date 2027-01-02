@@ -40,6 +40,7 @@ import io.github.rizkyycell.podsmanager.core.PodsLook
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.Accent
 import io.github.rizkyycell.podsmanager.data.Access
+import io.github.rizkyycell.podsmanager.data.ArtColor
 import io.github.rizkyycell.podsmanager.data.CrashLog
 import io.github.rizkyycell.podsmanager.data.Languages
 import io.github.rizkyycell.podsmanager.data.MediaFiles
@@ -176,7 +177,11 @@ fun DevicesPage() {
         }
     }
     Group("Model dan gambar", R.drawable.ic_buds) {
-        Choice("Model", PodsLook.entries.map { it to it.label }, settings.look) { value ->
+        Choice("Warna", ArtColor.entries.map { it to it.label }, settings.art) { value ->
+            Prefs.update { it.copy(art = value) }
+            BatteryWidget.refresh(context)
+        }
+        LookGrid(settings.look, settings.art) { value ->
             val name = PodsLook.name(settings.customName, value)
             Prefs.update {
                 it.copy(
@@ -193,6 +198,9 @@ fun DevicesPage() {
             BatteryWidget.refresh(context)
         }
         Note("Mengubah nama dan gambar di Beranda, popup, dan widget. Nama Bluetooth di HP tidak berubah.")
+    }
+    Group("Gambar sendiri", R.drawable.ic_image) {
+        StickerRows(settings) { change -> Prefs.update { change(it).copy(mediaVersion = it.mediaVersion + 1) } }
     }
     Group("Nama dan sisi", R.drawable.ic_edit) {
         OutlinedTextField(

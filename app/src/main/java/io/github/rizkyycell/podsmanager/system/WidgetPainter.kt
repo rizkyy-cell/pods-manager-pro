@@ -423,8 +423,8 @@ class WidgetPainter(
             Spot.LEFT, Spot.RIGHT -> ArtKind.bud(Prefs.settings.value.look).let {
                 Art.draw(canvas, Art.sheet(context, it, art), it, 0, spot == Spot.RIGHT, box)
             }
-            Spot.CASE -> Art.draw(canvas, Art.sheet(context, ArtKind.CASE, art), ArtKind.CASE, 0, false, box)
-            Spot.SINGLE -> ArtKind.of(state.kind).let { Art.draw(canvas, Art.sheet(context, it, art), it, 0, false, box) }
+            Spot.CASE -> ArtKind.case(Prefs.settings.value.look).let { Art.draw(canvas, Art.sheet(context, it, art), it, 0, false, box) }
+            Spot.SINGLE -> ArtKind.of(state.kind, Prefs.settings.value.look).let { Art.draw(canvas, Art.sheet(context, it, art), it, 0, false, box) }
             Spot.PHONE -> phone(canvas, box)
         }
     }

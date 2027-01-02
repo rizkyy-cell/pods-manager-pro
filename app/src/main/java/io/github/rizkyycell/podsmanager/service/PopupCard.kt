@@ -303,14 +303,14 @@ class PopupCard(
     }
 
     private fun box(): View = sticker(MediaSlot.STICKER_CASE) ?: when {
-        settings.popupSpin -> ArtView(context, settings.art, ArtKind.SPIN_CASE).also { spinning.add(it) }
-        settings.popupIntro -> ArtView(context, settings.art, ArtKind.LID).also { lid = it }
-        else -> ArtView(context, settings.art, ArtKind.CASE)
+        settings.popupSpin -> ArtView(context, settings.art, ArtKind.spinCase(settings.look)).also { spinning.add(it) }
+        settings.popupIntro -> ArtView(context, settings.art, ArtKind.lid(settings.look)).also { lid = it }
+        else -> ArtView(context, settings.art, ArtKind.case(settings.look))
     }
 
     private fun soloPicture(): View {
         if (state.kind == DeviceKind.TWS) return box()
-        val view = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(state.kind))
+        val view = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(if (state.solo == null) DeviceKind.TWS else state.kind, settings.look))
         buds.add(view)
         return view
     }
@@ -348,7 +348,7 @@ class PopupCard(
     private fun compactContent(): View = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPaddingRelative(dp(16), dp(12), dp(if (onClose != null) 44 else 18), dp(12))
-        val picture = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(state.kind))
+        val picture = sticker(MediaSlot.STICKER_CASE) ?: ArtView(context, settings.art, ArtKind.of(if (state.solo == null) DeviceKind.TWS else state.kind, settings.look))
         addView(picture, LinearLayout.LayoutParams(dp(44), dp(36)).apply { rightMargin = dp(10) })
         addView(label(state.shownName ?: "TWS", 15f, tints.text, true), weight(1f))
         val solo = state.solo

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
 import io.github.rizkyycell.podsmanager.art.ArtKind
 import io.github.rizkyycell.podsmanager.core.PodLevel
+import io.github.rizkyycell.podsmanager.core.PodsLook
 import io.github.rizkyycell.podsmanager.core.tr
 import io.github.rizkyycell.podsmanager.data.ArtColor
 import io.github.rizkyycell.podsmanager.data.Languages
@@ -194,7 +195,7 @@ private fun Hello() {
         words.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
     }
     Box(Modifier.size(270.dp, 330.dp), contentAlignment = Alignment.BottomCenter) {
-        OpeningCase(ArtColor.WHITE, open, Modifier.size(230.dp, 244.dp))
+        OpeningCase(ArtColor.WHITE, PodsLook.AUTO, open, Modifier.size(230.dp, 244.dp))
         Row(
             Modifier.align(Alignment.TopCenter).graphicsLayer {
                 alpha = rise.value.coerceIn(0f, 1f)

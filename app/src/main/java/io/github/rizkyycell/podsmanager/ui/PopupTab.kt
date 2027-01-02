@@ -168,7 +168,7 @@ private fun PodsState.looks(): PodsState = copy(
 )
 
 @Composable
-fun rememberMediaPicker(slot: MediaSlot, ratio: Float? = null, onDone: () -> Unit): (video: Boolean) -> Unit {
+fun rememberMediaPicker(slot: MediaSlot, ratio: Float? = null, tidy: Boolean = false, onDone: () -> Unit): (video: Boolean) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cropping by remember { mutableStateOf<Bitmap?>(null) }
@@ -176,7 +176,7 @@ fun rememberMediaPicker(slot: MediaSlot, ratio: Float? = null, onDone: () -> Uni
         if (uri != null) {
             scope.launch {
                 val image = if (ratio == null) null else withContext(Dispatchers.IO) {
-                    if (MediaFiles.moving(context, uri)) null else MediaFiles.photo(context, uri)
+                    if (MediaFiles.moving(context, uri)) null else MediaFiles.photo(context, uri, if (tidy) 1_000 else 1_600)
                 }
                 if (image != null) {
                     cropping = image
@@ -189,12 +189,18 @@ fun rememberMediaPicker(slot: MediaSlot, ratio: Float? = null, onDone: () -> Uni
     }
     val image = cropping
     if (image != null && ratio != null) {
-        CropDialog(image, ratio, { cropping = null }) { result ->
+        val done = { result: Bitmap ->
             cropping = null
             scope.launch {
                 withContext(Dispatchers.IO) { MediaFiles.store(context, result, MediaFiles.file(context, slot)) }
                 onDone()
             }
+            Unit
+        }
+        if (tidy) {
+            Studio(image, ratio, { cropping = null }, done)
+        } else {
+            CropDialog(image, ratio, { cropping = null }, onDone = done)
         }
     }
     return { video ->

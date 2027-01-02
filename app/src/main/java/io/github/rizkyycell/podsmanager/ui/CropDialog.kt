@@ -28,13 +28,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import io.github.rizkyycell.podsmanager.core.CropArea
 import io.github.rizkyycell.podsmanager.core.CropBox
 import io.github.rizkyycell.podsmanager.core.tr
 
 private const val MAX_WIDTH = 1_200
 
 @Composable
-fun CropDialog(image: Bitmap, ratio: Float, onClose: () -> Unit, onDone: (Bitmap) -> Unit) {
+fun CropDialog(image: Bitmap, ratio: Float, onClose: () -> Unit, onArea: (CropArea) -> Unit = {}, onDone: (Bitmap) -> Unit) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(28.dp)
     val picture = remember(image) { image.asImageBitmap() }
@@ -64,7 +65,10 @@ fun CropDialog(image: Bitmap, ratio: Float, onClose: () -> Unit, onDone: (Bitmap
                 )
             }
             Text(tr("Geser untuk memindah, cubit untuk memperbesar"), color = palette.muted, fontSize = 13.sp)
-            Pill("Pakai", modifier = Modifier.fillMaxWidth()) { onDone(cut(image, box)) }
+            Pill("Pakai", modifier = Modifier.fillMaxWidth()) {
+                onArea(box.area())
+                onDone(cut(image, box))
+            }
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(tr("Batal"), color = palette.muted) }
         }
     }
