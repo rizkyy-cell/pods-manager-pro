@@ -1,0 +1,53 @@
+Performing Streamed Install
+Success
+
+LOOK     <string name="customName"></string>
+    <string name="look">ROUND</string>
+
+LOOK     <string name="customName">MINIBEST M8 Pro ANC</string>
+    <string name="look">MINI</string>
+
+FOTO 1
+DETIK 21
+01-02 15:02:34.504  5772  6500 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.segmentation.subject:1
+01-02 15:02:34.527  5273  5273 E MobileVisionBase: com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+01-02 15:02:34.527  5273  5273 E MobileVisionBase: 	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(Unknown Source:141)
+01-02 15:02:34.527  5273  5273 E MobileVisionBase: 	at com.google.mlkit.common.sdkinternal.zzn.run(Unknown Source:37)
+01-02 15:02:34.527  5273  5273 E MobileVisionBase: 	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:44)
+01-02 15:02:34.527  5273  5273 E MobileVisionBase: 	at com.google.mlkit.common.sdkinternal.zzi.run(Unknown Source:17)
+01-02 15:02:34.544  5772  6500 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.segmentation.subject]. Pending module sets: container:2318189190800
+01-02 15:02:34.683  5772  6500 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.segmentation.subject:1
+01-02 15:02:34.765  5772  6500 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.segmentation.subject]. Pending module sets: container:2318189190800
+01-02 15:02:37.949  5772  6506 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2318189190800+mlkit.ocr.common,tflite_dynamite:2640104055100800+tflite_dynamite,vision_ocr:2316024025100000+vision.ocr
+01-02 15:02:37.957  5772  6506 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+01-02 15:03:02.458  5772  5897 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+
+01-02 15:02:34.683  5772  6500 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.segmentation.subject:1
+01-02 15:02:34.765  5772  6500 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.segmentation.subject]. Pending module sets: container:2318189190800
+01-02 15:03:27.433  5273  5273 E MobileVisionBase: com.google.mlkit.common.MlKitException: Waiting for the subject segmentation optional module to be downloaded. Please wait.
+01-02 15:03:27.433  5273  5273 E MobileVisionBase: 	at com.google.mlkit.vision.segmentation.subject.internal.zzj.load(Unknown Source:141)
+01-02 15:03:27.458  5772  6836 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.segmentation.subject:1
+01-02 15:03:27.481  5772  6836 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.segmentation.subject]. Pending module sets: container:2318189190800
+
+total 192
+drwxrwx--x 2 u0_a192 u0_a192        4096 2027-01-02 15:04 .
+drwx------ 7 u0_a192 u0_a192        4096 2027-01-02 15:02 ..
+-rw------- 1 u0_a192 u0_a192           0 2027-01-02 15:01 history.csv
+-rw-rw-rw- 1 u0_a192 u0_a192       82287 2027-01-02 15:00 popup_image
+-rw------- 1 u0_a192 u0_a192          24 2027-01-02 15:00 profileInstalled
+-rw------- 1 u0_a192 u0_a192           8 2027-01-02 15:00 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+-rw------- 1 u0_a192 u0_a192_cache 63977 2027-01-02 15:04 sticker_right
+
+    <set name="stickers">
+ total 260
+drwxrwx--x 2 u0_a192 u0_a192        4096 2027-01-02 15:04 .
+drwx------ 7 u0_a192 u0_a192        4096 2027-01-02 15:02 ..
+-rw------- 1 u0_a192 u0_a192           0 2027-01-02 15:01 history.csv
+-rw-rw-rw- 1 u0_a192 u0_a192       82287 2027-01-02 15:00 popup_image
+-rw------- 1 u0_a192 u0_a192          24 2027-01-02 15:00 profileInstalled
+-rw------- 1 u0_a192 u0_a192           8 2027-01-02 15:00 profileinstaller_profileWrittenFor_lastUpdateTime.dat
+-rw------- 1 u0_a192 u0_a192_cache 63982 2027-01-02 15:04 sticker_left
+-rw------- 1 u0_a192 u0_a192_cache 63977 2027-01-02 15:04 sticker_right
+
+CRASH 0
+
