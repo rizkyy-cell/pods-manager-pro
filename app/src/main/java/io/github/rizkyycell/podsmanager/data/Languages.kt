@@ -43,6 +43,8 @@ object Languages {
         }
     }
 
+    fun english(context: Context): Map<String, String> = if (code == "en") Lang.words else read(context, "en")
+
     private fun resolve(chosen: String): String {
         if (all.any { it.first == chosen }) return chosen
         val locales = Resources.getSystem().configuration.locales

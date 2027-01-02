@@ -51,7 +51,7 @@ fun SoundTab() {
             Prefs.toggle(SoundMode.GAME)
             if (Prefs.settings.value.soundMode == SoundMode.GAME) LiveListen.stop()
         }
-        SwitchRow("Mode Musik", "Pakai setelan musikmu", settings.soundMode == SoundMode.MUSIC, R.drawable.ic_music) {
+        SwitchRow("Mode Musik", "Pakai pengaturan musikmu", settings.soundMode == SoundMode.MUSIC, R.drawable.ic_music) {
             Prefs.toggle(SoundMode.MUSIC)
         }
     }
@@ -96,7 +96,7 @@ private fun AutomaticGroup(settings: Settings) {
             SwitchRow("Jeda saat dilepas", "Musik berhenti saat earbud dilepas", settings.autoPause, R.drawable.ic_ear) { value ->
                 Prefs.update { it.copy(autoPause = value) }
             }
-            if (settings.autoPause) {
+            Reveal(settings.autoPause) {
                 SwitchRow("Lanjutkan musik", "Saat earbud dipakai lagi", settings.autoResume) { value ->
                     Prefs.update { it.copy(autoResume = value) }
                 }
@@ -139,7 +139,7 @@ private fun ExposureGroup(settings: Settings) {
         } }
         InfoRow("Hari ini", tr("{0} mnt · keras {1} mnt", week.last().total, week.last().loud))
         SwitchRow("Ingatkan volume tinggi", null, settings.loudAlert) { value -> Prefs.update { it.copy(loudAlert = value) } }
-        if (settings.loudAlert) {
+        Reveal(settings.loudAlert) {
             Choice("Setelah", listOf(30, 60, 90).map { it to minutes(it) }, settings.loudMinutes) { value ->
                 Prefs.update { it.copy(loudMinutes = value) }
             }

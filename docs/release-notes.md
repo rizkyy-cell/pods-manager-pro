@@ -1,13 +1,15 @@
-Navigasi baru bergaya liquid glass dan pencarian untuk semua fitur.
+Navigasi kaca yang lebih hidup, pencarian lebih pintar, dan formulir laporan.
 
 **Baru**
-- Navigasi kaca: isi halaman terlihat membias di balik menu bawah
-- Gelembung penanda tab bisa digeser dengan jari
-- Saat layar digeser ke atas, menu dan tombol cari menyatu jadi satu kapsul di kanan bawah, lalu kembali saat digeser ke bawah
-- Tombol cari untuk menemukan semua fitur dan setelan, lalu langsung menuju tempatnya
-- Efek kaca bisa dimatikan di Setelan → Tampilan aplikasi
+- Pil menu membesar jadi lensa saat ditahan, melar saat digeser, dan berwarna aksen
+- Formulir laporan di Pengaturan → Laporan masalah: pilih jenis, tulis detail, tambah sampai 4 gambar, lalu kirim langsung ke pengembang
+- Nama pengirim bisa diketik, anonim, atau tanpa nama
+- Pencarian paham persamaan kata dan salah ketik, dalam bahasa Indonesia maupun Inggris
+- Halaman pencarian mengingat 5 yang terakhir dibuka
 
-**Catatan**
-- Android 13 ke atas: efek kaca penuh
-- Android 12: kaca buram tanpa pembiasan
-- Android 8 sampai 11: menu transparan biasa
+**Diperbaiki**
+- Pergantian teks dan pilihan di tab Suara, Equalizer, dan Suara 3D sekarang beranimasi
+- Pindah antara Mode Game dan Mode Musik lebih mulus
+
+**Berubah**
+- Setelan jadi Pengaturan dengan ikon gerigi, Popup jadi Muncul, dan ikon Cari jadi radar

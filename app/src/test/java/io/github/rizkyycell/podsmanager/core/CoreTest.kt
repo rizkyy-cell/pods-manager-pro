@@ -828,4 +828,55 @@ class CoreTest {
         assertEquals(true, Search.score("reglages", listOf("Réglages"), "") > 0)
         assertEquals(true, Search.score("タイマー", listOf("スリープタイマー"), "") > 0)
     }
+
+    @Test
+    fun searchUnderstandsMeaningAndTypos() {
+        assertTrue(Search.score("suara", listOf("Batas volume"), "") > 0)
+        assertTrue(Search.score("tombol tws", listOf("Earbud buttons", "Tombol TWS"), "") > 0)
+        assertTrue(Search.score("button", listOf("Tombol TWS"), "") > 0)
+        assertTrue(Search.score("volme", listOf("Batas volume"), "") > 0)
+        assertTrue(Search.score("equalzer", listOf("Equalizer"), "") > 0)
+        assertTrue(Search.score("notifiksai", listOf("Notifikasi"), "") > 0)
+        assertTrue(Search.score("cara cari tws", listOf("Bunyikan TWS"), "ring hilang") > 0)
+        assertEquals(0, Search.score("bas", listOf("Bahasa"), "language"))
+        assertEquals(0, Search.score("kucing", listOf("Equalizer"), "eq bass treble"))
+    }
+
+    @Test
+    fun searchKeepsExactMatchesFirst() {
+        val exact = Search.score("suara", listOf("Suara latar"), "")
+        val meaning = Search.score("suara", listOf("Batas volume"), "")
+        val typo = Search.score("volme", listOf("Batas volume"), "")
+        assertTrue(exact > meaning)
+        assertTrue(meaning > typo)
+    }
+
+    @Test
+    fun recentKeepsFiveNewestWithoutRepeats() {
+        var saved = ""
+        listOf("a", "b", "c", "a", "d", "e", "f").forEach { saved = Recent.add(saved, it) }
+        assertEquals(listOf("f", "e", "d", "a", "c"), Recent.list(saved))
+        assertEquals(emptyList<String>(), Recent.list(""))
+    }
+
+    @Test
+    fun reportRespectsSenderChoice() {
+        val base = Report(ReportKind.IDEA, " halo ", SenderName.TYPED, "Budi", "a@b.co", null)
+        assertTrue("Nama" to "Budi" in base.fields())
+        assertTrue("_replyto" to "a@b.co" in base.fields())
+        assertTrue("Nama" to "Anonymous" in base.copy(sender = SenderName.ANONYMOUS).fields())
+        val none = base.copy(sender = SenderName.NONE, contact = "0812")
+        assertTrue(none.fields().none { it.first == "Nama" || it.first == "_replyto" || it.first == "HP" })
+        assertEquals(false, Report.ready(ReportKind.IDEA, "  ", SenderName.NONE, ""))
+        assertEquals(false, Report.ready(ReportKind.IDEA, "x", SenderName.TYPED, ""))
+        assertEquals(true, Report.ready(ReportKind.IDEA, "x", SenderName.NONE, ""))
+    }
+
+    @Test
+    fun multipartHoldsFieldsAndImages() {
+        val text = String(Multipart.body("zz", listOf("Detail" to "é"), listOf(byteArrayOf(65, 66))))
+        assertTrue(text.startsWith("--zz\r\nContent-Disposition: form-data; name=\"Detail\"\r\n\r\né\r\n"))
+        assertTrue("filename=\"gambar1.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nAB\r\n" in text)
+        assertTrue(text.endsWith("--zz--\r\n"))
+    }
 }

@@ -6,6 +6,8 @@ plugins {
 
 val appVersion = providers.gradleProperty("appVersion").get()
 val versionParts = appVersion.split(".").map { it.toInt() }
+val reportEmail = providers.environmentVariable("REPORT_EMAIL").orNull?.trim().orEmpty()
+    .takeIf { Regex("[A-Za-z0-9._+@-]+").matches(it) }.orEmpty()
 
 android {
     namespace = "io.github.rizkyycell.podsmanager"
@@ -18,6 +20,7 @@ android {
         versionCode = versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
         versionName = appVersion
         buildConfigField("String", "UPDATE_REPO", "\"rizkyy-cell/pods-manager-pro\"")
+        buildConfigField("String", "REPORT_EMAIL", "\"$reportEmail\"")
     }
 
     buildTypes {

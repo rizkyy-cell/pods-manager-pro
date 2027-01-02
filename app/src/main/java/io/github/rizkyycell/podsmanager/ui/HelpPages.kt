@@ -251,10 +251,10 @@ private val questions: List<Pair<String, String>>
     get() = listOf(
         "Popup tidak muncul" to tr("Pastikan izin tampil di atas aplikasi lain dan berjalan di latar aktif.") +
             if (AutoStart.needed) " " + tr(AutoStart.guide) else "",
-        "Popup jarang muncul saat case dibuka" to "Jalankan Kalibrasi buka case di tab Popup.",
-        "Popup terlalu sering" to "Naikkan jeda antar popup, atau matikan Saat tersambung di tab Popup.",
+        "Popup jarang muncul saat case dibuka" to "Jalankan Kalibrasi buka case di tab Muncul.",
+        "Popup terlalu sering" to "Naikkan jeda antar popup, atau matikan Saat tersambung di tab Muncul.",
         "Apa itu case?" to "Case adalah kotak pengisi daya tempat menyimpan earbud, bukan sarung pelindungnya.",
-        "Aplikasi boros baterai" to "Pilih Hemat baterai di Setelan, lalu matikan sambungan langsung dan jeda saat tertidur kalau tidak dipakai.",
+        "Aplikasi boros baterai" to "Pilih Hemat baterai di Pengaturan, lalu matikan sambungan langsung dan jeda saat tertidur kalau tidak dipakai.",
         "Angka baterai kelipatan 10" to "TWS memang mengirimnya per 10%. Aplikasi lain juga menerima data yang sama.",
         "Case tidak berubah" to "Data case paling akurat saat salah satu earbud ada di dalamnya. Jam di sebelah tulisan Case menunjukkan data terakhir.",
         "Tombol TWS tidak berubah" to "Coba Tes tombol dulu. Kalau perintahnya terbaca, izinkan akses notifikasi lalu putar musik.",
@@ -262,7 +262,7 @@ private val questions: List<Pair<String, String>>
         "Reverb tidak terasa" to "Tutup pemutar musik lalu buka lagi. Reverb hanya bekerja di pemutar yang membagikan sesi suaranya.",
         "Widget tidak berubah" to "Nyalakan Pantau baterai dan izin berjalan di latar.",
         "ANC tidak bisa diatur dari aplikasi" to "Hanya TWS yang menjawab sambungan langsung yang bisa. Coba nyalakan Kontrol langsung di halaman Perangkat.",
-        "Ganti HP atau instal ulang" to "Simpan dulu lewat Setelan → Cadangkan pengaturan, lalu pulihkan di HP baru.",
+        "Ganti HP atau instal ulang" to "Simpan dulu lewat Pengaturan → Cadangkan pengaturan, lalu pulihkan di HP baru.",
     )
 
 private val tips = listOf(
@@ -311,3 +311,4 @@ fun openWeb(context: Context, address: String) {
 }
 
 const val DONATE = "https://sociabuzz.com/rizkyy_25/tribe"
+const val CREDITS = "https://github.com/rizkyy-cell/pods-manager-pro/blob/main/docs/CREDITS.md"

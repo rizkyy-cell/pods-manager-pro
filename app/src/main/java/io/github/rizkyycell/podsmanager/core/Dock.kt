@@ -2,7 +2,6 @@ package io.github.rizkyycell.podsmanager.core
 
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 data class Blob(val x: Float, val y: Float, val wide: Float, val tall: Float) {
@@ -28,11 +27,15 @@ class Dock(private val width: Float, private val unit: Float, private val count:
 
     fun item(index: Float, fold: Float): Float = flip(mix(slot(index), width - (SIDE + PAIR - SMALL / 2) * unit, fold))
 
-    fun bead(place: Float, fold: Float, lift: Float): Blob {
-        val away = abs(place - place.roundToInt())
-        val size = 1f + 0.12f * lift
-        val wide = part / 2 * (1f + 0.3f * sin(away * PI).toFloat())
-        return Blob(item(place, fold), bar(fold).y, wide * size, BEAD / 2 * unit * size)
+    fun bead(place: Float, fold: Float, wide: Float, tall: Float): Blob =
+        Blob(item(place, fold), bar(fold).y, part / 2 * wide, BEAD / 2 * unit * tall)
+
+    fun swell(press: Float): Float = 1f + SWELL * unit / (width - 2 * SIDE * unit) * press
+
+    fun lean(share: Float): Float {
+        val part = share.coerceIn(-1f, 1f)
+        val rest = 1f - abs(part)
+        return LEAN * unit * (1f - rest * rest) * if (part < 0) -1 else 1
     }
 
     fun melt(fold: Float): Float = MELT * unit * sin(fold.coerceIn(0f, 1f) * PI).toFloat()
@@ -49,14 +52,16 @@ class Dock(private val width: Float, private val unit: Float, private val count:
         const val TOP = 26f
         const val ORB = 54f
         const val GAP = 10f
-        const val BAR = 66f
+        const val BAR = 64f
         const val BOTTOM = 12f
         const val SIDE = 14f
-        const val INNER = 6f
+        const val INNER = 4f
         const val SMALL = 58f
         const val PAIR = 112f
         const val INSIDE = 50f
-        const val BEAD = 54f
+        const val BEAD = 56f
+        const val SWELL = 16f
+        const val LEAN = 4f
         const val MELT = 30f
         const val HEIGHT = TOP + ORB + GAP + BAR + BOTTOM
     }

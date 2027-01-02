@@ -16,3 +16,9 @@ Diambil dari koleksi [Blanket](https://github.com/rafaelmardojai/blanket/blob/ma
 | cafe.ogg | [Restaurant Ambiance](https://soundbible.com/1664-Restaurant-Ambiance.html) | stephan | Domain publik |
 | fire.ogg | [Fireplace](https://soundbible.com/1543-Fireplace.html) | ezwa | Domain publik |
 | train.ogg | [Train](https://freesound.org/people/SDLx/sounds/259988/) | SDLx | CC BY 3.0 |
+
+# Navigasi liquid glass
+
+Gerakan pil, lensa, dan cahaya sentuh di navigasi diadaptasi dari contoh LiquidBottomTabs, DampedDragAnimation, dan InteractiveHighlight di [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass), hak cipta 2025 Kyant, lisensi [Apache 2.0](../app/src/main/assets/licenses/AndroidLiquidGlass.txt).
+
+Kodenya sudah diubah: disatukan dengan tombol pencarian, ditulis ulang untuk shader sendiri, dan disesuaikan untuk arah kanan ke kiri serta Android lama. Berkas terkait: `ui/BeadMotion.kt`, `ui/NavigationDock.kt`, dan `ui/Glass.kt`.

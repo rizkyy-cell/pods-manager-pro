@@ -129,7 +129,7 @@ fun EqualizerPage() {
         Choice("Suasana ruangan", Reverb.entries.map { it to it.label }, settings.reverb) { value ->
             Prefs.update { it.copy(reverb = value, equalizer = it.equalizer || value != Reverb.OFF) }
         }
-        if (settings.reverb != Reverb.OFF) {
+        Reveal(settings.reverb != Reverb.OFF) {
             Note(if (rooms > 0) "Aktif di pemutar yang sedang dibuka." else "Menunggu pemutar musik. Tutup lalu buka lagi pemutarnya.")
         }
     }

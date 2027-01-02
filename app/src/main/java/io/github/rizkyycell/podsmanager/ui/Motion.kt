@@ -5,14 +5,17 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -43,11 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.rizkyycell.podsmanager.R
@@ -180,4 +187,75 @@ fun CloseButton(onClick: () -> Unit) {
 fun rememberBack(): () -> Unit {
     val owner = LocalOnBackPressedDispatcherOwner.current
     return { owner?.onBackPressedDispatcher?.onBackPressed() }
+}
+
+@Composable
+fun Reveal(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible,
+        Modifier.fillMaxWidth(),
+        enter = fadeIn(tween(260, 60)) + expandVertically(tween(300), clip = false),
+        exit = fadeOut(tween(140)) + shrinkVertically(tween(260), clip = false),
+        label = "tampil",
+    ) { Column(Modifier.fillMaxWidth()) { content() } }
+}
+
+private fun shape(text: String): String = text.filterNot { it.isDigit() }
+
+@Composable
+fun Shift(
+    text: String,
+    color: Color,
+    size: TextUnit,
+    modifier: Modifier = Modifier,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    weight: FontWeight? = null,
+) {
+    var now by remember { mutableStateOf(text) }
+    var old by remember { mutableStateOf<String?>(null) }
+    val turn = remember { Animatable(1f) }
+    LaunchedEffect(text) {
+        if (text == now) return@LaunchedEffect
+        if (shape(text) == shape(now)) {
+            now = text
+            return@LaunchedEffect
+        }
+        turn.snapTo(0f)
+        old = now
+        now = text
+        turn.animateTo(1f, tween(360, easing = FastOutSlowInEasing))
+        old = null
+    }
+    Box(modifier) {
+        Text(
+            now,
+            color = color,
+            fontSize = size,
+            lineHeight = lineHeight,
+            fontWeight = weight,
+            modifier = Modifier.graphicsLayer {
+                alpha = turn.value
+                translationY = (1f - turn.value) * 12.dp.toPx()
+            },
+        )
+        old?.let { gone ->
+            Text(
+                gone,
+                color = color,
+                fontSize = size,
+                lineHeight = lineHeight,
+                fontWeight = weight,
+                modifier = Modifier
+                    .clearAndSetSemantics { }
+                    .layout { item, limits ->
+                        val placed = item.measure(limits.copy(minWidth = 0, minHeight = 0))
+                        layout(0, 0) { placed.place(0, 0) }
+                    }
+                    .graphicsLayer {
+                        alpha = (1f - turn.value * 1.8f).coerceIn(0f, 1f)
+                        translationY = -turn.value * 12.dp.toPx()
+                    },
+            )
+        }
+    }
 }

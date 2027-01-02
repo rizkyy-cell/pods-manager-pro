@@ -168,11 +168,14 @@ private fun DividedColumn(modifier: Modifier, content: @Composable () -> Unit) {
 }
 
 @Composable
+private fun Rows(content: @Composable () -> Unit) = DividedColumn(Modifier.fillMaxWidth(), content)
+
+@Composable
 private fun Labels(title: String, detail: String?, modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
     Column(modifier.sought(title)) {
         Text(tr(title), color = palette.text, fontSize = 16.sp)
-        if (detail != null) Text(tr(detail), color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
+        if (detail != null) Shift(tr(detail), palette.muted, 13.sp, lineHeight = 18.sp)
     }
 }
 
@@ -383,7 +386,7 @@ fun Advanced(content: @Composable () -> Unit) {
     LaunchedEffect(Seek.deep) { if (Seek.deep) open = true }
     Group(null) {
         ExpandRow("Lanjutan", "Pengaturan yang jarang dipakai", open, R.drawable.ic_settings) { open = !open }
-        if (open) content()
+        Reveal(open) { Rows(content) }
     }
 }
 
@@ -404,7 +407,7 @@ fun InfoRow(title: String, value: String) {
     val palette = LocalPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Text(tr(value), color = palette.muted, fontSize = 14.sp)
+        Shift(tr(value), palette.muted, 14.sp)
     }
 }
 
@@ -484,16 +487,18 @@ fun <T> Chips(title: String, options: List<Pair<T, String>>, selected: T, onSele
         ) {
             options.forEach { (value, label) ->
                 val active = value == selected
+                val fill by animateColorAsState(if (active) palette.solid else palette.glass, tween(220), label = "isi")
+                val tint by animateColorAsState(if (active) palette.onSolid else palette.muted, tween(220), label = "teks")
                 Box(
                     Modifier
                         .heightIn(min = 42.dp)
                         .clip(CircleShape)
-                        .background(if (active) palette.solid else palette.glass)
+                        .background(fill)
                         .selectable(active, role = Role.RadioButton, onClick = { onSelect(value) })
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(tr(label), color = if (active) palette.onSolid else palette.muted, fontSize = 14.sp)
+                    Text(tr(label), color = tint, fontSize = 14.sp)
                 }
             }
         }
@@ -514,7 +519,7 @@ fun SliderRow(
     Column(Modifier.fillMaxWidth().sought(title).padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr(title), color = palette.text, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text(tr(label(draft)), color = palette.muted, fontSize = 14.sp)
+            Shift(tr(label(draft)), palette.muted, 14.sp)
         }
         Slider(
             value = draft.toFloat(),
@@ -577,11 +582,5 @@ private fun Swatch(name: String, active: Boolean, fill: Brush, onClick: () -> Un
 
 @Composable
 fun Note(value: String) {
-    Text(
-        tr(value),
-        color = LocalPalette.current.muted,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        modifier = Modifier.padding(vertical = 8.dp),
-    )
+    Shift(tr(value), LocalPalette.current.muted, 13.sp, Modifier.padding(vertical = 8.dp), 18.sp)
 }

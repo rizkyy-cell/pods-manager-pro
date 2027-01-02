@@ -74,10 +74,10 @@ import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     HOME("Beranda", R.drawable.ic_home),
-    POPUP("Popup", R.drawable.ic_popup),
+    POPUP("Muncul", R.drawable.ic_popup),
     SOUND("Suara", R.drawable.ic_sound),
-    FIND("Cari", R.drawable.ic_target),
-    SETTINGS("Setelan", R.drawable.ic_settings),
+    FIND("Cari", R.drawable.ic_radar),
+    SETTINGS("Pengaturan", R.drawable.ic_settings),
 }
 
 enum class Page(val title: String, @DrawableRes val icon: Int) {
@@ -225,7 +225,7 @@ fun AppScreen() {
                                 Modifier.align(Alignment.BottomCenter),
                                 { folded = false },
                                 { navigator.open(Page.SEARCH) },
-                            ) { scope.launch { pager.animateScrollToPage(it) } }
+                            )
                         }
                     }
                 }

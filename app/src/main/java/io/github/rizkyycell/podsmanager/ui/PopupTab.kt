@@ -56,7 +56,7 @@ fun PopupTab() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { overlay = Access.overlay(context) }
     val preview = rememberPopupPreview()
 
-    PageTitle("Popup", R.drawable.ic_popup, "Muncul saat TWS tersambung atau case dibuka")
+    PageTitle("Muncul", R.drawable.ic_popup, "Muncul saat TWS tersambung atau case dibuka")
     Box(Modifier.appear().spot(Spot.POPUP)) { PopupSample(settings) }
     Group("Utama", R.drawable.ic_popup) {
         SwitchRow("Popup baterai", "Muncul tiap case dibuka", settings.popup) { value ->

@@ -69,7 +69,7 @@ fun SettingsTab() {
     var choosing by remember { mutableStateOf(false) }
     if (choosing) LanguageDialog { choosing = false }
 
-    PageTitle("Setelan", R.drawable.ic_settings)
+    PageTitle("Pengaturan", R.drawable.ic_settings)
     Group("TWS", R.drawable.ic_buds) {
         SwitchRow("Pantau baterai", "Tetap membaca saat aplikasi ditutup", settings.monitor, R.drawable.ic_battery) { value ->
             Prefs.update { it.copy(monitor = value) }
@@ -122,7 +122,7 @@ fun SettingsTab() {
         LinkRow("Izin aplikasi", "Lihat yang belum aktif", R.drawable.ic_shield) { navigator.open(Page.PERMISSIONS) }
         LinkRow("Bantuan", "Popup tidak muncul, pertanyaan, dan tips", R.drawable.ic_help, Modifier.spot(Spot.HELP)) { navigator.open(Page.GUIDE) }
         LinkRow("Cadangkan pengaturan", "Simpan atau pulihkan tema dan widget", R.drawable.ic_backup) { navigator.open(Page.BACKUP) }
-        LinkRow("Laporan masalah", "Catatan sinyal untuk dikirim", R.drawable.ic_log) { navigator.open(Page.LOG) }
+        LinkRow("Laporan masalah", "Kirim keluhan atau saran ke pengembang", R.drawable.ic_log) { navigator.open(Page.LOG) }
     }
     Group("Mulai lagi", R.drawable.ic_spark) {
         LinkRow("Lihat tutorial", "Tangan penunjuk di layar", R.drawable.ic_button) { Replay.tutorial.value = true }
@@ -142,6 +142,7 @@ fun SettingsTab() {
     }
     Group(null) {
         LinkRow("Traktir kopi", "Dukung pengembangan aplikasi ini", R.drawable.ic_coffee) { openWeb(context, DONATE) }
+        LinkRow("Lisensi", "Komponen sumber terbuka yang dipakai", R.drawable.ic_help) { openWeb(context, CREDITS) }
     }
     Text("Made by JR乂REZKYY", color = LocalPalette.current.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
 }
@@ -284,6 +285,7 @@ fun AlertsPage() {
 fun LogPage() {
     val context = LocalContext.current
     val log by PodsRepository.log.collectAsStateWithLifecycle()
+    ReportForm()
     Group("Catatan sinyal", R.drawable.ic_log) {
         ActionRow("Salin", "Lalu tempel saat melapor", "Salin") { copyLog(context, log) }
         ActionRow("Bagikan", "Kirim lewat aplikasi lain", "Bagikan", icon = R.drawable.ic_share) {

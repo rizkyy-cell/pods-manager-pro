@@ -25,18 +25,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.rizkyycell.podsmanager.R
+import io.github.rizkyycell.podsmanager.core.Recent
 import io.github.rizkyycell.podsmanager.core.Search
 import io.github.rizkyycell.podsmanager.core.tr
+import io.github.rizkyycell.podsmanager.data.Languages
+import io.github.rizkyycell.podsmanager.data.Prefs
 import kotlinx.coroutines.delay
 
 class Found(val title: String, val tab: Tab?, val page: Page?, val words: String = "", val deep: Boolean = false) {
+    val id: String get() = "${tab?.name.orEmpty()}/${page?.name.orEmpty()}/$title"
     val whole: Boolean get() = title == page?.title || title == tab?.label
 
     fun path(): String = when {
@@ -72,7 +78,7 @@ private val pageWords = mapOf(
     Page.PERMISSIONS to "izin permission akses",
     Page.KEEP to "recent apps autostart auto start background latar mati ditutup",
     Page.GUIDE to "help faq tanya bantuan",
-    Page.LOG to "log bug error lapor",
+    Page.LOG to "log bug error lapor feedback saran kirim email",
     Page.CHECK to "popup tidak muncul perbaiki fix",
     Page.BACKUP to "backup restore pulihkan cadangan",
     Page.TEST to "test speaker kiri kanan mic left right",
@@ -162,6 +168,7 @@ private val catalog: List<Found> = buildList {
     addAll(on(Page.ALERTS, "Baterai penuh" to "full 100", "Earbud tidak mengisi" to "charging"))
     addAll(on(Page.TEST, "Cek kesehatan earbud" to "health", "Tes mic TWS" to "mikrofon rekam"))
     addAll(on(Page.KEEP, "Mulai otomatis" to "auto start"))
+    addAll(on(Page.LOG, "Kirim laporan" to "feedback saran keluhan email hubungi developer pengembang", "Unggah screenshot" to "gambar foto lampiran", "Catatan sinyal" to "log salin bagikan"))
     addAll(on(Page.BACKUP, "Simpan cadangan" to "backup export", "Pulihkan" to "restore import"))
 }
 
@@ -180,7 +187,7 @@ fun SearchPage() {
     OutlinedTextField(
         value = query,
         onValueChange = { query = it.take(60) },
-        placeholder = { Text(tr("Cari fitur dan setelan"), color = palette.muted) },
+        placeholder = { Text(tr("Cari fitur dan pengaturan"), color = palette.muted) },
         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), palette.text) },
         trailingIcon = if (query.isEmpty()) {
             null
@@ -193,12 +200,20 @@ fun SearchPage() {
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
     )
+    val context = LocalContext.current
+    val settings by Prefs.settings.collectAsStateWithLifecycle()
+    val english = remember { Languages.english(context) }
+    val visit = { item: Found ->
+        keyboard?.hide()
+        Prefs.update { it.copy(recent = Recent.add(it.recent, item.id)) }
+        navigator.jump(item)
+    }
     val found = remember(query) {
         if (query.isBlank()) {
             catalog.filter { it.page != null && it.whole }
         } else {
             catalog
-                .map { it to Search.score(query, listOf(tr(it.title), it.title), it.words) }
+                .map { it to Search.score(query, listOfNotNull(tr(it.title), it.title, english[it.title]), it.words) }
                 .filter { it.second > 0 }
                 .sortedByDescending { it.second }
                 .take(25)
@@ -212,13 +227,17 @@ fun SearchPage() {
         }
         return
     }
+    val recent = remember { Recent.list(settings.recent).mapNotNull { id -> catalog.firstOrNull { it.id == id } } }
+    Reveal(query.isBlank() && recent.isNotEmpty() && settings.recent.isNotEmpty()) {
+        Group("Terakhir dibuka", R.drawable.ic_history) {
+            recent.forEach { item -> key(item.id) { Result(item) { visit(item) } } }
+            ActionRow("Riwayat ini hanya di HP", null, "Hapus") { Prefs.update { it.copy(recent = "") } }
+        }
+    }
     Group(if (query.isBlank()) "Semua halaman" else null, if (query.isBlank()) R.drawable.ic_widget else null) {
         found.forEach { item ->
             key(item.title, item.tab, item.page) {
-                Result(item) {
-                    keyboard?.hide()
-                    navigator.jump(item)
-                }
+                Result(item) { visit(item) }
             }
         }
     }

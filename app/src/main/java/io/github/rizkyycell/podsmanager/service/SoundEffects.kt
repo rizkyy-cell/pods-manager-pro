@@ -7,7 +7,7 @@ import android.media.audiofx.PresetReverb
 import android.media.audiofx.Virtualizer
 import android.os.Build
 import android.os.Handler
-import android.os.Looper
+import android.os.HandlerThread
 import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import io.github.rizkyycell.podsmanager.core.Balance
@@ -21,6 +21,7 @@ import io.github.rizkyycell.podsmanager.data.PodsRepository
 import io.github.rizkyycell.podsmanager.data.Reverb
 import io.github.rizkyycell.podsmanager.data.Settings
 import io.github.rizkyycell.podsmanager.data.orbit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.sqrt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +30,10 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class EffectState { OFF, ACTIVE, SIMPLE, UNSUPPORTED }
 
 class SoundEffects(private val volume: () -> Int, private val playing: () -> Boolean) {
-    private val handler = Handler(Looper.getMainLooper())
+    private val thread = HandlerThread("suara").apply { start() }
+    private val handler = Handler(thread.looper)
+    private val latest = AtomicReference<Pair<Settings, Boolean>>()
+    private val update = Runnable { latest.getAndSet(null)?.let { (settings, connected) -> tune(settings, connected) } }
     private var dynamics: DynamicsProcessing? = null
     private var dynamicsFailed = false
     private var equalizer: Equalizer? = null
@@ -97,14 +101,18 @@ class SoundEffects(private val volume: () -> Int, private val playing: () -> Boo
 
     fun openSession(id: Int, settings: Settings, connected: Boolean) {
         if (id <= 0) return
-        sessions = (sessions + id).toList().takeLast(MAX_SESSIONS).toSet()
-        reverb(settings, connected)
+        handler.post {
+            sessions = (sessions + id).toList().takeLast(MAX_SESSIONS).toSet()
+            reverb(settings, connected)
+        }
     }
 
     fun closeSession(id: Int) {
-        sessions = sessions - id
-        rooms.remove(id)?.let { active -> runCatching { active.release() } }
-        echo.value = rooms.size
+        handler.post {
+            sessions = sessions - id
+            rooms.remove(id)?.let { active -> runCatching { active.release() } }
+            echo.value = rooms.size
+        }
     }
 
     private fun reverb(settings: Settings, connected: Boolean) {
@@ -131,6 +139,12 @@ class SoundEffects(private val volume: () -> Int, private val playing: () -> Boo
     }
 
     fun apply(settings: Settings, connected: Boolean) {
+        latest.set(settings to connected)
+        handler.removeCallbacks(update)
+        handler.post(update)
+    }
+
+    private fun tune(settings: Settings, connected: Boolean) {
         reverb(settings, connected)
         val equal = settings.equalLoud && settings.soundMode != SoundMode.GAME
         val needed = settings.equalizer || settings.spatial != Spatial.OFF || settings.trim > 0 || equal
@@ -243,13 +257,17 @@ class SoundEffects(private val volume: () -> Int, private val playing: () -> Boo
     }
 
     fun close() {
-        release()
-        rooms.values.forEach { active -> runCatching { active.release() } }
-        rooms.clear()
-        echo.value = 0
+        handler.removeCallbacksAndMessages(null)
+        handler.post {
+            release()
+            rooms.values.forEach { active -> runCatching { active.release() } }
+            rooms.clear()
+            echo.value = 0
+        }
+        thread.quitSafely()
     }
 
-    fun release() {
+    private fun release() {
         stopSpin()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) dynamics?.let { active -> runCatching { active.release() } }
         dynamics = null

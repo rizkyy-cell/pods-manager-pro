@@ -60,7 +60,7 @@ Aplikasi open source untuk memantau baterai TWS di Android, tanpa iklan dan tanp
 - Tutorial dengan tangan penunjuk, bantuan, dan tips
 - Cadangkan dan pulihkan pengaturan
 - Navigasi liquid glass yang mengecil saat digeser, dan bisa dimatikan
-- Pencarian untuk semua fitur dan setelan
+- Pencarian yang paham persamaan kata dan salah ketik
 - 17 bahasa
 - Update dicek, diunduh, dan dipasang dari dalam aplikasi, bisa otomatis saat HP dicas
 
@@ -83,7 +83,7 @@ Butuh Android 8.0 atau lebih baru.
 
 Angka per earbud datang dari TWS dalam kelipatan 10%.
 
-TWS tidak terbaca? Buka **Setelan → Laporan masalah → Salin**, lalu tempel di [Issue baru](https://github.com/rizkyy-cell/pods-manager-pro/issues/new).
+TWS tidak terbaca atau punya saran? Buka **Pengaturan → Laporan masalah**, isi, lalu kirim. Bisa juga lewat [Issue baru](https://github.com/rizkyy-cell/pods-manager-pro/issues/new).
 
 ## Privasi
 
@@ -93,6 +93,8 @@ Data baterai, riwayat, foto, dan lokasi hanya disimpan di HP. Lokasi baru disimp
 - Akses notifikasi dipakai untuk membacakan notifikasi, info lagu, dan tombol TWS. Isi notifikasi hanya dibaca kalau kamu menyalakannya, dan tidak disimpan.
 
 Internet dipakai untuk mengecek dan mengunduh update dari GitHub. Gambar peta diunduh dari OpenStreetMap hanya saat halaman peta dibuka, jadi server peta menerima area yang kamu lihat.
+
+Laporan masalah hanya dikirim saat kamu menekan Kirim. Isinya melewati layanan [FormSubmit](https://formsubmit.co) menuju email pengembang: jenis, detail, gambar, serta nama, kontak, dan info HP kalau kamu sertakan.
 
 ## Build sendiri
 
@@ -115,6 +117,8 @@ Aplikasi ini gratis. Kalau terbantu, kamu bisa [traktir kopi](https://sociabuzz.
 Format data TWS dipelajari dari dokumentasi [LibrePods](https://github.com/kavishdevar/librepods) dan komunitas [CAPod](https://github.com/d4rken-org/capod).
 
 Peta: © kontributor [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+Navigasi kaca diadaptasi dari [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache 2.0).
 
 Rekaman suara latar berasal dari [Blanket](https://github.com/rafaelmardojai/blanket). Pembuat dan lisensinya ada di [CREDITS.md](docs/CREDITS.md).
 

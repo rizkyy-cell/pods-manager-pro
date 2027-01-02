@@ -1,13 +1,10 @@
 package io.github.rizkyycell.podsmanager.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -41,7 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -61,7 +59,6 @@ import io.github.rizkyycell.podsmanager.core.Dock
 import io.github.rizkyycell.podsmanager.core.tr
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 @Composable
 fun NavigationDock(
@@ -72,85 +69,83 @@ fun NavigationDock(
     modifier: Modifier,
     onUnfold: () -> Unit,
     onSearch: () -> Unit,
-    onSelect: (Int) -> Unit,
 ) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val inset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val scope = rememberCoroutineScope()
+    val last = Tab.entries.lastIndex
     val fold = animateFloatAsState(if (folded) 1f else 0f, spring(dampingRatio = 0.84f, stiffness = 260f), label = "lipat")
-    val grab = remember { Animatable(0f) }
-    var holding by remember { mutableStateOf(false) }
-    var touching by remember { mutableStateOf(false) }
-    val lift = animateFloatAsState(if (touching) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 420f), label = "angkat")
+    val motion = remember { BeadMotion(scope, last) }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val push = animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "tekan")
-    val place = { if (holding) grab.value else pager.currentPage + pager.currentPageOffsetFraction }
-    val target by remember { derivedStateOf { if (holding) grab.value.roundToInt() else pager.targetPage } }
-    val last = Tab.entries.lastIndex
+    val place = { if (motion.free) pager.currentPage + pager.currentPageOffsetFraction else motion.place }
+    val turn: suspend (Int) -> Unit = { pager.animateScrollToPage(it) }
+    val target by remember { derivedStateOf { if (motion.free) pager.targetPage else motion.goal.roundToInt() } }
+    val lifted by remember { derivedStateOf { !motion.free || motion.press > 0.002f } }
     Physical {
         BoxWithConstraints(modifier.fillMaxWidth().height(Dock.HEIGHT.dp + inset)) {
             val wide = constraints.maxWidth.toFloat()
             val dock = remember(wide, density.density, rtl) { Dock(wide, density.density, Tab.entries.size, rtl) }
-            Glass(layer, glass) {
+            val area = dock.bar(0f)
+            val shift = { dock.lean(motion.lean / wide) }
+            val shapes = {
                 val now = fold.value
+                val bar = dock.bar(now).grow(dock.swell(motion.press))
+                val bead = dock.bead(place(), now, motion.scaleX, motion.scaleY)
                 Shapes(
-                    dock.bar(now),
+                    bar.copy(x = bar.x + shift()),
                     dock.orb(now).grow(1f + 0.1f * push.value),
-                    dock.bead(place(), now, lift.value),
+                    bead.copy(x = bead.x + shift()),
                     (1f - now * 2.5f).coerceIn(0f, 1f),
                     dock.melt(now),
+                    motion.press,
+                    motion.press,
                 )
             }
-            val area = dock.bar(0f)
-            val guide = LocalGuide.current
-            val drag = rememberDraggableState { distance ->
-                scope.launch { grab.snapTo((grab.value + dock.steps(distance)).coerceIn(0f, last.toFloat())) }
-            }
-            Box(
+            val spot: (Int) -> Modifier = { index ->
                 Modifier
-                    .at { area }
-                    .size((area.wide * 2 / density.density).dp, Dock.BAR.dp)
+                    .absoluteOffset {
+                        val now = fold.value
+                        val x = dock.item(index.toFloat(), now) - dock.part / 2 - (area.x - area.wide)
+                        IntOffset(x.roundToInt(), (dock.bar(now).y - area.y).roundToInt())
+                    }
+                    .width((dock.part / density.density).dp)
+            }
+            val frame = Modifier
+                .at { area }
+                .size((area.wide * 2 / density.density).dp, Dock.BAR.dp)
+            val swelling = Modifier.graphicsLayer {
+                val size = dock.swell(motion.press)
+                scaleX = size
+                scaleY = size
+                translationX = shift()
+            }
+            val guide = LocalGuide.current
+            Glass(layer, glass, shapes)
+            Box(
+                frame
                     .onGloballyPositioned { guide?.places?.set(Spot.MENU, it) }
-                    .draggable(
-                        drag,
-                        Orientation.Horizontal,
-                        enabled = !folded,
-                        onDragStarted = {
-                            grab.snapTo(place().coerceIn(0f, last.toFloat()))
-                            holding = true
-                            touching = true
-                        },
-                        onDragStopped = { speed ->
-                            touching = false
-                            val goal = (grab.value + dock.steps(speed) * 0.08f).roundToInt().coerceIn(0, last)
-                            val pages = scope.launch { pager.animateScrollToPage(goal) }
-                            grab.animateTo(goal.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f))
-                            pages.join()
-                            holding = false
-                        },
-                    )
+                    .pointerInput(dock, folded) { if (!folded) holdBead(dock, motion, area.x - area.wide, place, turn) }
+                    .then(swelling)
                     .then(if (folded) Modifier.clearAndSetSemantics { } else Modifier.selectableGroup()),
             ) {
                 Tab.entries.forEachIndexed { index, tab ->
-                    Item(
+                    Face(
                         tab,
-                        index == target,
-                        !folded,
-                        Modifier
-                            .absoluteOffset {
-                                val now = fold.value
-                                val x = dock.item(index.toFloat(), now) - dock.part / 2 - (area.x - area.wide)
-                                IntOffset(x.roundToInt(), (dock.bar(now).y - area.y).roundToInt())
-                            }
-                            .width((dock.part / density.density).dp)
+                        index == target && !lifted,
+                        spot(index)
                             .graphicsLayer {
                                 val near = (1f - abs(place() - index)).coerceIn(0f, 1f)
                                 alpha = 1f - (1f - near) * (fold.value * 2.4f).coerceIn(0f, 1f)
+                            }
+                            .clip(CircleShape)
+                            .selectable(index == target, enabled = !folded, role = Role.Tab) {
+                                if (index != target) motion.travel(place(), index, turn)
                             },
                         { (1f - fold.value * 2.4f).coerceIn(0f, 1f) },
-                    ) { onSelect(index) }
+                    )
                 }
             }
             if (folded) {
@@ -169,7 +164,7 @@ fun NavigationDock(
                     .size(Dock.SMALL.dp)
                     .clip(CircleShape)
                     .clickable(source, ripple(), role = Role.Button, onClick = onSearch)
-                    .semantics { contentDescription = tr("Cari fitur dan setelan") },
+                    .semantics { contentDescription = tr("Cari fitur dan pengaturan") },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -183,7 +178,61 @@ fun NavigationDock(
                     LocalPalette.current.text,
                 )
             }
+            if (lifted && !folded) {
+                Drop(layer, glass, shapes) {
+                    Box(frame.then(swelling).clearAndSetSemantics { }) {
+                        Tab.entries.forEachIndexed { index, tab ->
+                            Face(
+                                tab,
+                                true,
+                                spot(index).graphicsLayer {
+                                    val size = 1f + 0.2f * motion.press
+                                    scaleX = size
+                                    scaleY = size
+                                },
+                                { 1f },
+                            )
+                        }
+                    }
+                }
+            }
         }
+    }
+}
+
+private suspend fun PointerInputScope.holdBead(
+    dock: Dock,
+    motion: BeadMotion,
+    start: Float,
+    place: () -> Float,
+    turn: suspend (Int) -> Unit,
+) = awaitEachGesture {
+    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+    var grabbed = abs(start + down.position.x - dock.item(place(), 0f)) <= dock.part / 2
+    var dragging = false
+    var last = down.position.x
+    if (grabbed) motion.grab(place())
+    try {
+        while (true) {
+            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) {
+                if (dragging) change.consume()
+                break
+            }
+            if (!dragging && abs(change.position.x - last) > viewConfiguration.touchSlop) {
+                dragging = true
+                if (!grabbed) motion.grab(place())
+                grabbed = true
+            }
+            if (dragging) {
+                val distance = change.position.x - last
+                motion.drag(dock.steps(distance), distance, change.uptimeMillis)
+                last = change.position.x
+                change.consume()
+            }
+        }
+    } finally {
+        if (dragging) motion.settle(pages = turn) else if (grabbed) motion.letGo(turn)
     }
 }
 
@@ -193,29 +242,20 @@ private fun Modifier.at(blob: () -> Blob): Modifier = absoluteOffset {
 }
 
 @Composable
-private fun Item(tab: Tab, active: Boolean, enabled: Boolean, modifier: Modifier, shown: () -> Float, onClick: () -> Unit) {
+private fun Face(tab: Tab, active: Boolean, modifier: Modifier, shown: () -> Float) {
     val palette = LocalPalette.current
-    val density = LocalDensity.current
-    val labelSize = with(density) { 11.dp.toSp() }
-    val tint by animateColorAsState(if (active) palette.text else lerp(palette.muted, palette.text, 0.4f), label = "warna")
-    val scale by animateFloatAsState(if (active) 1.14f else 1f, spring(dampingRatio = 0.45f), label = "ikon")
+    val labelSize = with(LocalDensity.current) { 11.dp.toSp() }
+    val tint = if (active) palette.accent else palette.text
     var text by remember { mutableIntStateOf(0) }
     Column(
-        modifier
-            .height(Dock.BAR.dp)
-            .clip(CircleShape)
-            .selectable(active, enabled = enabled, role = Role.Tab, onClick = onClick),
+        modifier.height(Dock.BAR.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
             painterResource(tab.icon),
             null,
-            Modifier.size(22.dp).graphicsLayer {
-                translationY = (1f - shown()) * text / 2f
-                scaleX = scale
-                scaleY = scale
-            },
+            Modifier.size(22.dp).graphicsLayer { translationY = (1f - shown()) * text / 2f },
             tint,
         )
         Text(

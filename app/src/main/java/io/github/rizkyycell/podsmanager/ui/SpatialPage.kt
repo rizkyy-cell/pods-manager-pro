@@ -1,7 +1,9 @@
 package io.github.rizkyycell.podsmanager.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -9,6 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -48,10 +53,17 @@ fun SpatialPage() {
             },
         )
     }
-    if (kind != Spatial.OFF) {
+    var shown by remember { mutableStateOf(kind) }
+    if (kind != Spatial.OFF) shown = kind
+    Reveal(kind != Spatial.OFF) { Tuning(shown, settings.orbit(shown), effect) }
+}
+
+@Composable
+private fun Tuning(kind: Spatial, orbit: Orbit, effect: EffectState) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Group("Atur efek", R.drawable.ic_eq) {
             fun save(next: Orbit?) = Prefs.update { it.with(kind, next) }
-            if (kind.turns) {
+            Reveal(kind.turns) {
                 SliderRow("Waktu satu putaran", orbit.seconds, Orbit.speeds, 1, { tr("{0} detik", it) }) { save(orbit.copy(seconds = it)) }
             }
             SliderRow("Lebar suara", orbit.width, Orbit.widths, 5, { "$it%" }) { save(orbit.copy(width = it)) }
