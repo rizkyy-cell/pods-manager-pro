@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Rect
-import android.graphics.RectF
 import android.os.SystemClock
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
@@ -57,12 +55,7 @@ object Cutter {
         val top = (tall - area.height) / 2f
         return images.map { image ->
             Bitmap.createBitmap(wide, tall, Bitmap.Config.ARGB_8888).also { target ->
-                Canvas(target).drawBitmap(
-                    image,
-                    Rect(area.left, area.top, area.right, area.bottom),
-                    RectF(left, top, left + area.width, top + area.height),
-                    Paint(Paint.FILTER_BITMAP_FLAG),
-                )
+                Canvas(target).drawBitmap(image, left - area.left, top - area.top, Paint(Paint.FILTER_BITMAP_FLAG))
             }
         }
     }

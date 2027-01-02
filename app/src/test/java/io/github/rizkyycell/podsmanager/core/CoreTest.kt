@@ -929,4 +929,21 @@ class CoreTest {
         assertEquals(0, clean[45 * width + 10] ushr 24)
         assertEquals(0, clean[80 * width + 110] ushr 24)
     }
+
+    @Test
+    fun cutoutWorksAgainOnAFramedPicture() {
+        val width = 60
+        val height = 60
+        val image = IntArray(width * height) { index ->
+            val x = index % width
+            val y = index / width
+            when {
+                y < 6 -> 0
+                x in 20..39 && y in 20..49 -> 0xFFF0F0F0.toInt()
+                else -> 0xFF405060.toInt()
+            }
+        }
+        val clean = Cutout.plain(image, width, height)
+        assertEquals(Span(20, 20, 40, 50), Cutout.bounds(clean, width, height))
+    }
 }

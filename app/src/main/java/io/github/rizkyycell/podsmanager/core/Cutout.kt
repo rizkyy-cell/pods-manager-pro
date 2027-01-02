@@ -38,7 +38,9 @@ object Cutout {
     }
 
     fun plain(pixels: IntArray, width: Int, height: Int, reach: Int = 42, step: Int = 14): IntArray {
-        val seeds = edges(pixels, width, height)
+        fun empty(index: Int) = pixels[index] ushr 24 <= SEEN
+        val seeds = edges(pixels, width, height).filterNot { empty(it) }
+        if (seeds.isEmpty()) return pixels.copyOf()
         val shades = groups(seeds.map { pixels[it] })
         val slopes = listOf(16, 8, 0).map { shift -> slope(seeds, pixels, width, height, shift) }
         fun off(index: Int): Int = slopes.withIndex().maxOf { (channel, plane) ->
@@ -57,6 +59,12 @@ object Cutout {
                 queue[end++] = index
             }
         }
+        pixels.indices.forEach { index ->
+            if (empty(index) && !gone[index]) {
+                gone[index] = true
+                queue[end++] = index
+            }
+        }
         var start = 0
         while (start < end) {
             val index = queue[start++]
@@ -67,7 +75,7 @@ object Cutout {
                 val ny = y + intArrayOf(0, 0, 1, -1)[side]
                 if (nx !in 0 until width || ny !in 0 until height) continue
                 val next = ny * width + nx
-                if (gone[next] || distance(pixels[index], pixels[next]) > step || !like(next)) continue
+                if (gone[next] || !empty(index) && distance(pixels[index], pixels[next]) > step || !like(next)) continue
                 gone[next] = true
                 queue[end++] = next
             }
